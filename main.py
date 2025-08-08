@@ -1,0 +1,117 @@
+
+import sys
+import os
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+from slot1.mov import handle_slot1_instr
+from load_store.load_store import handle_slot3_instr
+
+from global_state.global_state import slot1_queue, slot2_queue, slot3_queue  # 队列
+#  from global_state.global_state import enqueue_instruction  # 入队函数
+from global_state.global_state import get_queue_head_index
+#  from global_state.global_state import get_queue_tail_index
+
+OUTPUT_DIR = "generate"
+TEMPLATE_FILE = os.path.join("txt", "start.s")
+
+#  slot1_count = 0
+#  slot2_count = 0
+#  slot3_count = 0
+
+def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
+    """判断 entry 是否可以排出，slot 表示当前槽，依赖必须被其他槽满足"""
+    d1, d2, d3 = entry["dep"]
+
+    if slot == 1:
+        return (s2_head > d2 or s2_head == 1 ) and (s3_head > d3 or s3_head == 1)
+    elif slot == 2:
+        return (s1_head > d1 or s1_head == 1 ) and (s3_head > d3 or s3_head == 1)
+    elif slot == 3:
+        return (s1_head > d1 or s1_head == 1 ) and (s2_head > d2 or s2_head == 1)
+    else:
+        raise ValueError("slot 参数必须为 1, 2 或 3")
+
+def main():
+    if len(sys.argv) != 3:
+        print("用法: python main.py <文件名（不含路径）> <数量>")
+        sys.exit(1)
+
+    output_name = sys.argv[1]
+    try:
+        count = int(sys.argv[2])
+    except ValueError:
+        print("错误：数量必须是整数")
+        sys.exit(1)
+
+    # === 生成每一轮指令，并写入队列 ===
+    for _ in range(count):
+        handle_slot1_instr(output_name)
+#          handle_slot2_instr(output_name)
+        handle_slot3_instr(output_name)
+
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_path = os.path.join(OUTPUT_DIR, f"{output_name}.s")
+
+    with open(output_path, "w") as f:
+        # 写入模板内容
+        if os.path.exists(TEMPLATE_FILE):
+            with open(TEMPLATE_FILE, "r") as start_file:
+                f.write(start_file.read())
+                f.write("\n\n")
+
+        global slot1_count, slot2_count, slot3_count
+        write_line = 0
+        total_count = 0        # 总指令计数器（包括nop）
+        in_nop_sequence = False # 标记是否处于nop序列中
+
+        while slot1_queue or slot2_queue or slot3_queue:
+            s1 = ""
+            s2 = ""
+            s3 = ""
+
+            s1_head = get_queue_head_index(slot1_queue, 1)
+            s2_head = get_queue_head_index(slot2_queue, 2)
+            s3_head = get_queue_head_index(slot3_queue, 3)
+
+            if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
+                entry = slot1_queue.pop(0)
+                s1 = entry["inst"]
+
+            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
+                entry = slot2_queue.pop(0)
+                s2 = entry["inst"]
+
+            if slot3_queue and can_dequeue(slot3_queue[0], s1_head, s2_head, s3_head, 3):
+                entry = slot3_queue.pop(0)
+                s3 = entry["inst"]
+
+    
+            # 判断当前指令组是否包含nop
+            total_count += 1
+    
+            # 检测当前是否包含nop
+            current_is_nop = (s1 == "nop") or (s2 == "nop") or (s3 == "nop")
+    
+            if current_is_nop:
+                in_nop_sequence = True
+            else:
+                if in_nop_sequence:
+                    # nop序列刚结束，检查是否需要换行
+                    if total_count >= 4:
+                        f.write("\n")
+                        total_count = 0
+                    in_nop_sequence = False
+                else:
+                    # 正常非nop指令
+                    if total_count >= 4:
+                        f.write("\n")
+                        total_count = 0
+            f.write(f"{s1}|{s2}|{s3}\n")
+#              f.write(f"{s1} {s1_head}|{s2} {s2_head}|{s3} {s3_head}\n") # 调试用
+            write_line += 1
+    print(f"已生成 {count} 次测试，共{write_line}行，写入 {output_path}")
+
+if __name__ == "__main__":
+    main()

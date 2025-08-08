@@ -1,0 +1,139 @@
+# global_state.py
+
+import random
+
+# 全局集合与字典
+written_registers = set()
+recent_written_registers = {}
+
+# 初始化三个槽位队列
+slot1_queue = []
+slot2_queue = []
+slot3_queue = []
+
+def update_written_registers(reg_list=None, mode="write", reg_type="ALL"):
+    """
+    mode:
+    - "write": 将 reg_list 中未出现在 written_registers 的寄存器添加进去
+    - "read":  返回一个不在 recent_written_registers 中，或其值为 1 的特定类型寄存器
+
+    reg_type: 指定类型（"GR", "OFF", "BAR", "MR", "ALL"）
+    """
+    global written_registers, recent_written_registers
+
+    # 所有寄存器集合
+    GR  = [f"GR{i}" for i in range(32)]
+    OFF = [f"OFF{i}" for i in range(4)]
+    BAR = [f"BAR{i}" for i in range(4)]
+    MR  = [f"MR{i}" for i in range(4)]
+    ALL = GR + OFF + BAR + MR
+
+    # 类型映射
+    reg_type_map = {
+        "GR": GR,
+        "OFF": OFF,
+        "BAR": BAR,
+        "MR": MR,
+        "ALL": ALL
+    }
+
+    if mode == "write":
+        for reg in reg_list:
+            if reg in ALL and reg not in written_registers:
+                written_registers.add(reg)
+
+    elif mode == "read":
+        valid_pool = reg_type_map.get(reg_type)
+        if valid_pool is None:
+            raise ValueError("不支持的 reg_type，应为 'GR'、'OFF'、'BAR'、'MR'、'ALL'")
+
+        candidates = [
+            reg for reg in written_registers
+            if reg in valid_pool and (reg not in recent_written_registers or recent_written_registers[reg] == 1)
+        ]
+
+        if not candidates:
+            return None
+
+        return random.choice(candidates)
+
+    else:
+        raise ValueError("mode 参数必须是 'write' 或 'read'")
+
+
+def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
+    """
+    - 将 reg_list 中寄存器设为 ttl
+    - 如果 allow_decrease 为 True，则未出现的寄存器 TTL -= 1
+    - TTL <= 1 的寄存器将被移除
+    """
+    global recent_written_registers
+
+    # 当前写入的寄存器设置为 ttl
+    for reg in reg_list:
+        recent_written_registers[reg] = ttl
+
+    # 可选减少 TTL
+    if allow_decrease:
+        to_remove = []
+        for reg in list(recent_written_registers):
+            if reg not in reg_list:
+                recent_written_registers[reg] -= 1
+                if recent_written_registers[reg] <= 1:
+                    to_remove.append(reg)
+
+        for reg in to_remove:
+            del recent_written_registers[reg]
+
+
+    
+
+def enqueue_instruction(slot_queue, inst_str, dep_list):
+    """
+    将指令压入指定的槽队列中。
+
+    参数:
+        slot_queue: 目标槽队列 (slot1_queue / slot2_queue / slot3_queue)
+        inst_str: 指令文本 (字符串)
+        dep_list: 指令对 slot1/2/3 的依赖（列表，如 [1,0,0]）
+
+    插入形式:
+        {
+            "inst": "movigh GR0 0x1234",
+            "dep": [1, 0, 0]
+        }
+    """
+    if len(dep_list) != 3:
+        raise ValueError("依赖列表 dep_list 必须有三个元素，对应 slot1、slot2、slot3")
+    
+    slot_queue.append({
+        "inst": inst_str,
+        "dep": dep_list
+    })
+
+def nop(slot,times):
+    for _ in range(times):
+        if slot == 1:
+            enqueue_instruction(slot1_queue, "nop", [get_queue_tail_index(slot1_queue,1), 0, 0])
+        elif slot == 2:
+            enqueue_instruction(slot2_queue, "nop", [0, get_queue_tail_index(slot2_queue,2), 0])
+        elif slot == 3:
+            enqueue_instruction(slot3_queue, "nop", [0, 0, get_queue_tail_index(slot3_queue,3)])
+    
+def get_queue_head_index(queue, slot):
+    """
+    获取队列头部指令在指定槽的依赖编号。
+    如果队列为空，返回 0。
+    """
+    if not queue:
+        return 1
+    return queue[0]["dep"][slot - 1] + 1
+
+def get_queue_tail_index(queue, slot):
+    """
+    获取队列尾部指令在指定槽的依赖编号。
+    若队列为空，返回 0（意味着没有依赖）。
+    """
+    if not queue:
+        return 1
+    return queue[-1]["dep"][slot - 1] + 1
