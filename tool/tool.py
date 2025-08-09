@@ -1,6 +1,13 @@
 # tool.py
 import random
 
+from global_state.global_state import update_written_registers, update_recent_written_registers
+from global_state.global_state import recent_written_registers
+from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
+
+from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+
+
 def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
     """
     随机或指定选择一个寄存器，避免重复使用 used_regs 中的寄存器（仅 RANDOM 模式）。
@@ -86,3 +93,53 @@ if __name__ == "__main__":
     print("测试立即数生成：")
     for i in range(10):
         print(generate_imm(14, 0))
+
+def insert_data_reg(reg, imm,wait_times = 1):
+    imm_hex = f"{int(imm, 16):08X}" 
+    high_bits = imm_hex[:4] 
+    low_bits = imm_hex[4:] 
+    high_part = f"0x{high_bits}"
+    low_part = f"0x{low_bits}"
+
+    update_written_registers([reg], mode="write") #更新已经使用过的寄存器
+    update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
+    instr = f"movigl {reg} {low_part}"
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),0,0])
+    
+    instr = f"movigh {reg} {high_part}"
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),0,0])
+
+def distribute_reg():
+    Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
+    if Rd == None:
+        Rd = select_registers(
+            mode="GR",
+            method="RANDOM",
+            reg_type="",
+            index=0,
+            used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+        )
+        #给Rd寄存器赋存入地址的值
+        imm32 = generate_imm(bits=32, low_zero=0)
+        insert_data_reg(Rd,imm32,0)
+    Rs = select_registers(
+        mode="GR",
+        method="RANDOM",
+        reg_type="",
+        index=0,
+        used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+    )
+    return (Rd,Rs)
+
+#store数据进入某地址的函数
+def store_data(data_reg,imm, base_reg = None):
+    Rd = data_reg
+    Rs = base_reg
+    if base_reg == None:
+        instr = f"storei32 {Rd} {imm}"
+    else:
+        instr = f"store32 {Rd} {Rs} {imm}"
+
+    slot1_tail = get_queue_tail_index(slot1_queue,1)
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+

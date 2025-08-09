@@ -5,6 +5,7 @@ import os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from slot1.mov import handle_slot1_instr
+from load_store.load_store import handle_slot2_instr
 from load_store.load_store import handle_slot3_instr
 
 from global_state.global_state import slot1_queue, slot2_queue, slot3_queue  # 队列
@@ -47,7 +48,7 @@ def main():
     # === 生成每一轮指令，并写入队列 ===
     for _ in range(count):
         handle_slot1_instr(output_name)
-#          handle_slot2_instr(output_name)
+        handle_slot2_instr(output_name)
         handle_slot3_instr(output_name)
 
 
