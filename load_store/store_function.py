@@ -28,6 +28,8 @@ WAIT_TIMES = {
     "storei": 5,
 
     "storeui": 5,
+
+    "loado" : 5
 }
 #不同访存宽度对应的基地址低位为0的位数
 LOW_ZERO = {
@@ -110,16 +112,17 @@ def generate_store_loado(bit_width,mode = "store"):
     OFF = f"OFF{register_number}" 
     MR = f"MR{register_number}" 
 
-    insert_data_reg(BAR,immBar,access_number)
-    insert_data_reg(MR,immMR,access_number)
-    insert_data_reg(OFF,immOFF,access_number)
+    insert_data_reg(BAR,immBar,access_number,slot2_wait= True,slot3_wait=True)
+    insert_data_reg(MR,immMR,access_number,slot2_wait=True,slot3_wait=True)
+    insert_data_reg(OFF,immOFF,access_number,slot2_wait=True,slot3_wait=True)
+
     instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
     slot1_tail = get_queue_tail_index(slot1_queue,1)
     for _ in range(access_number):
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
     if mode == "load":
-        insert_data_reg(Rs,imm,WAIT_TIMES["loado"])
+        insert_data_reg(Rs,imm,access_number)
         slot1_tail = get_queue_tail_index(slot1_queue,1)
         slot3_tail = get_queue_tail_index(slot3_queue,3)
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"

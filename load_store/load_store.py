@@ -58,9 +58,9 @@ def handle_slot2_instr(instr_name: str):
         "loadu8": generate_loadu8,
         "loadu16": generate_loadu16,
         "loadu32": generate_loadu32,
-
-#          "loado16": 1,
-#          "loado32": 1,
+ 
+        "loado16": generate_loado16,
+        "loado32": generate_loado32,
 
         "loadi8": generate_loadi8,
         "loadi16": generate_loadi16,

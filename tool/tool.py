@@ -94,7 +94,7 @@ if __name__ == "__main__":
     for i in range(10):
         print(generate_imm(14, 0))
 
-def insert_data_reg(reg, imm,wait_times = 1):
+def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False):
     imm_hex = f"{int(imm, 16):08X}" 
     high_bits = imm_hex[:4] 
     low_bits = imm_hex[4:] 
@@ -104,10 +104,18 @@ def insert_data_reg(reg, imm,wait_times = 1):
     update_written_registers([reg], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
     instr = f"movigl {reg} {low_part}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),0,0])
+
+    slot2_tail = 0
+    slot3_tail = 0
+    if slot2_wait:
+        slot2_tail = get_queue_tail_index(queue = slot2_queue,slot=2)
+    if slot3_wait:
+        slot3_tail = get_queue_tail_index(queue = slot3_queue,slot=3)
+
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
     
     instr = f"movigh {reg} {high_part}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
 
 def distribute_reg():
     Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 

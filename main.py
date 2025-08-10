@@ -89,6 +89,7 @@ def main():
                 s3 = entry["inst"]
 
     
+            # 这部分用于优化换行,方便手动查看
             # 判断当前指令组是否包含nop
             total_count += 1
     
@@ -101,16 +102,18 @@ def main():
                 if in_nop_sequence:
                     # nop序列刚结束，检查是否需要换行
                     if total_count >= 4:
-                        f.write("\n")
+                        f.write("\n")  # 写入换行符
+                        f.write("#pc = 0x{:08X}\n".format(write_line * 12))  # 写入8位十六进制地址
                         total_count = 0
                     in_nop_sequence = False
                 else:
                     # 正常非nop指令
                     if total_count >= 4:
                         f.write("\n")
+                        f.write("#pc = 0x{:08X}\n".format(write_line * 12))  # 写入8位十六进制地址
                         total_count = 0
             f.write(f"{s1}|{s2}|{s3}\n")
-#              f.write(f"{s1} {s1_head}|{s2} {s2_head}|{s3} {s3_head}\n") # 调试用
+#              f.write(f"{s1} {s1_head}|{s2} {s2_head}|{s3} {s3_head}\n") # 调试用,用于查看头索引,跟踪依赖
             write_line += 1
     print(f"已生成 {count} 次测试，共{write_line}行，写入 {output_path}")
 
