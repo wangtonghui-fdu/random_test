@@ -27,9 +27,9 @@ def handle_slot3_instr(instr_name: str):
          "storei16": generate_storei16,
          "storei32": generate_storei32,
 
-        "storeui8": generate_storeui8,
-        "storeui16": generate_storeui16,
-        "storeui32": generate_storeui32,
+#          "storeui8": generate_storeui8,
+#          "storeui16": generate_storeui16,
+#          "storeui32": generate_storeui32,
         "random": None,  # 特殊标记
         "random3": None  # 特殊标记
     }
@@ -66,9 +66,9 @@ def handle_slot2_instr(instr_name: str):
         "loadi16": generate_loadi16,
         "loadi32": generate_loadi32,
 
-        "loadui8": generate_loadui8,
-        "loadui16": generate_loadui16,
-        "loadui32": generate_loadui32,
+#          "loadui8": generate_loadui8,
+#          "loadui16": generate_loadui16,
+#          "loadui32": generate_loadui32,
         "random": None,  # 特殊标记
         "random2": None  # 特殊标记
     }

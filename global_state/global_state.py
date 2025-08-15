@@ -11,7 +11,7 @@ slot1_queue = []
 slot2_queue = []
 slot3_queue = []
 
-def update_written_registers(reg_list=None, mode="write", reg_type="ALL"):
+def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
     """
     mode:
     - "write": 将 reg_list 中未出现在 written_registers 的寄存器添加进去

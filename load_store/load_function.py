@@ -59,11 +59,11 @@ def generate_load(bit_width):
 
 
     imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["load"])
+    insert_data_reg(Rs,imm16,WAIT_TIMES["load"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
     
-    store_data(base_reg=Rs,data_reg=Rd,imm=imm9)
+    store_data(base_reg=Rs,data_reg=Rd,imm=imm9,bit_width=bit_width)
     Rd = select_registers(
         mode="GR",
         method="RANDOM",
@@ -85,11 +85,11 @@ def generate_loadu(bit_width):
 
 
     imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["loadu"])
+    insert_data_reg(Rs,imm16,WAIT_TIMES["loadu"],slot2_wait=True,slot3_wait=True)
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
     
-    store_data(base_reg=Rs,data_reg=Rd,imm=imm9)
+    store_data(base_reg=Rs,data_reg=Rd,imm=imm9,bit_width=bit_width)
     Rd = select_registers(
         mode="GR",
         method="RANDOM",
@@ -110,7 +110,7 @@ def generate_loadi(bit_width):
     #偏移量
     imm15 = generate_imm(bits=15, low_zero=0)
     
-    store_data(data_reg=Rd,imm=imm15)
+    store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
     Rd = select_registers(
         mode="GR",
         method="RANDOM",
@@ -131,7 +131,7 @@ def generate_loadui(bit_width):
     #偏移量
     imm15 = generate_imm(bits=15, low_zero=0)
     
-    store_data(data_reg=Rd,imm=imm15)
+    store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
     Rd = select_registers(
         mode="GR",
         method="RANDOM",

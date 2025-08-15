@@ -1,6 +1,11 @@
-.global start
-_begin:
-start:
-.text
+.data
 
-boot:
+
+mydata:
+.byte 0x00
+
+.text
+.globl  main
+.type   main, @function            
+
+main:

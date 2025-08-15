@@ -72,9 +72,9 @@ def insert_movg2g(reg):
 # === 以下是每种 MOV 指令的处理函数 ===
 
 #
-def generate_movigh(): 
+def generate_movigh(mode="ALL"): 
     Rd = select_registers(
-        mode="ALL",
+        mode=mode,
         method="RANDOM",
         reg_type="",
         index=0,
@@ -136,10 +136,10 @@ def generate_moviglx():
 
 
 def generate_movg2c():
-    Rs = update_written_registers([],"read") 
+    Rs = update_written_registers([],"read","GR")  # 读取一个通用寄存器
     if Rs is None:
-        generate_movigh()
-        Rs= update_written_registers([],"read") 
+        generate_movigh("GR")
+        Rs= update_written_registers([],"read","GR")  # 读取一个通用寄存器
 
     instr = f"movg2c {Rs}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])

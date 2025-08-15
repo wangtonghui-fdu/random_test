@@ -88,13 +88,16 @@ def generate_imm(bits: int, low_zero: int) -> str:
     # 小写十六进制格式
     hex_str = f"0x{value:0{(bits + 3) // 4}x}"
     return hex_str
-if __name__ == "__main__":
-    # 测试代码放这里
-    print("测试立即数生成：")
-    for i in range(10):
-        print(generate_imm(14, 0))
+
 
 def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False):
+    """
+    将立即数 imm 插入到寄存器 reg 中，分为高低两部分。
+    imm 应为小写十六进制字符串，如 '0x0040'
+    wait_times 是限制写回寄存器下次调用的时间，防止过早访问没有写回的寄存器，
+    slot2_wait 和 slot3_wait 控制是否等待当前 slot2 和 slot3 的指令队列。
+    """
+
     imm_hex = f"{int(imm, 16):08X}" 
     high_bits = imm_hex[:4] 
     low_bits = imm_hex[4:] 
@@ -140,13 +143,13 @@ def distribute_reg():
     return (Rd,Rs)
 
 #store数据进入某地址的函数
-def store_data(data_reg,imm, base_reg = None):
+def store_data(data_reg,imm, base_reg = None,bit_width = 32):
     Rd = data_reg
     Rs = base_reg
     if base_reg == None:
-        instr = f"storei32 {Rd} {imm}"
+        instr = f"storei{bit_width} {Rd} {imm}"
     else:
-        instr = f"store32 {Rd} {Rs} {imm}"
+        instr = f"store{bit_width} {Rd} {Rs} {imm}"
 
     slot1_tail = get_queue_tail_index(slot1_queue,1)
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])

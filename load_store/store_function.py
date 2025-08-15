@@ -64,7 +64,7 @@ def generate_storeu(bit_width):
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
     imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["storeu"])
+    insert_data_reg(Rs,imm16,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
      
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
@@ -99,7 +99,7 @@ def generate_store_loado(bit_width,mode = "store"):
     imm = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
     immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
 
-    insert_data_reg(Rs,imm,WAIT_TIMES["storeu"])
+    insert_data_reg(Rs,imm,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
     
     offset_number = random.randint(-5, 5)
     access_number = random.randint(10,20)
@@ -127,6 +127,6 @@ def generate_store_loado(bit_width,mode = "store"):
         slot3_tail = get_queue_tail_index(slot3_queue,3)
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"
         for _ in range(access_number):
-            enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
 
 
