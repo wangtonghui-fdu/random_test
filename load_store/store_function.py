@@ -3,6 +3,7 @@ import random
 
 from tool.tool import generate_imm, select_registers 
 from tool.tool import distribute_reg,store_data,insert_data_reg
+from tool.ram import generate_memory_imm
 from global_state.global_state import update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
@@ -45,11 +46,10 @@ def generate_store(bit_width):
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
-    imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["store"])
+    immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
+    insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
      
     #偏移量
-    imm9 = generate_imm(bits=9, low_zero=0)
     slot1_tail = get_queue_tail_index(slot1_queue,1)
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
@@ -63,8 +63,8 @@ def generate_storeu(bit_width):
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
-    imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
+    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
      
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
@@ -78,7 +78,7 @@ def generate_storei(bit_width):
     Rd,_ = distribute_reg()
      
     #偏移量
-    imm15 = generate_imm(bits=15, low_zero=0)
+    imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
 
     instr = f"storei{bit_width} {Rd} {imm15}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
@@ -87,7 +87,7 @@ def generate_storeui(bit_width):
     Rd,_ = distribute_reg()
      
     #立即数地址
-    imm15 = generate_imm(bits=15, low_zero=0)
+    imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
 
     instr = f"storeui{bit_width} {Rd} {imm15}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
@@ -96,15 +96,16 @@ def generate_store_loado(bit_width,mode = "store"):
     Rd,Rs = distribute_reg()
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
-    imm = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
+    immbase = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)[0]
     immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
 
-    insert_data_reg(Rs,imm,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
     
+    #偏移量,
     offset_number = random.randint(-5, 5)
     access_number = random.randint(10,20)
 
-    immBar = hex(int(imm,16) + offset_number * int(immOFF,16))
+    immBar = hex(int(immbase,16) + offset_number * int(immOFF,16))
     immMR = hex(access_number * int(immOFF,16))
 
     register_number = random.randint(0, 3)
@@ -122,7 +123,7 @@ def generate_store_loado(bit_width,mode = "store"):
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
     if mode == "load":
-        insert_data_reg(Rs,imm,access_number)
+        insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
         slot1_tail = get_queue_tail_index(slot1_queue,1)
         slot3_tail = get_queue_tail_index(slot3_queue,3)
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"

@@ -1,4 +1,3 @@
-
 import sys
 import os
 
@@ -8,17 +7,16 @@ from slot1.mov import handle_slot1_instr
 from load_store.load_store import handle_slot2_instr
 from load_store.load_store import handle_slot3_instr
 
-from global_state.global_state import slot1_queue, slot2_queue, slot3_queue  # 队列
-#  from global_state.global_state import enqueue_instruction  # 入队函数
-from global_state.global_state import get_queue_head_index
-#  from global_state.global_state import get_queue_tail_index
+# 队列
+from global_state.global_state import slot1_queue, slot2_queue, slot3_queue
+from global_state.global_state import get_queue_head_index,return_instr_count
+
+from tool.ram import calc_data_region
+from tool.ram import DATA_BLOCK
 
 OUTPUT_DIR = "generate"
 TEMPLATE_FILE = os.path.join("txt", "start.s")
 
-#  slot1_count = 0
-#  slot2_count = 0
-#  slot3_count = 0
 
 def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
     """判断 entry 是否可以排出，slot 表示当前槽，依赖必须被其他槽满足"""
@@ -40,16 +38,22 @@ def main():
 
     output_name = sys.argv[1]
     try:
-        count = int(sys.argv[2])
+        count= int(sys.argv[2])
+        DATA_BLOCK["ram"] = calc_data_region(count)
+        print(f"数据区分配为: {DATA_BLOCK['ram']}")
     except ValueError:
         print("错误：数量必须是整数")
         sys.exit(1)
 
     # === 生成每一轮指令，并写入队列 ===
-    for _ in range(count):
+    instr_count = 0  # 重置指令计数器
+    while instr_count < count:
         handle_slot1_instr(output_name)
         handle_slot2_instr(output_name)
         handle_slot3_instr(output_name)
+        instr_count = return_instr_count()  # 获取当前指令数量
+
+    print(f"已生成 {instr_count} 条指令")
 
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -63,7 +67,8 @@ def main():
                 f.write("\n\n")
 
         global slot1_count, slot2_count, slot3_count
-        write_line = 0
+        write_line = 0        # 超长指令字行计数器
+        command_num = 0       # 指令计数器,分割号之间为空不算指令
         total_count = 0        # 总指令计数器（包括nop）
         in_nop_sequence = False # 标记是否处于nop序列中
 
@@ -78,14 +83,17 @@ def main():
 
             if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
                 entry = slot1_queue.pop(0)
+                command_num += 1
                 s1 = entry["inst"]
 
             if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
                 entry = slot2_queue.pop(0)
+                command_num += 1
                 s2 = entry["inst"]
 
             if slot3_queue and can_dequeue(slot3_queue[0], s1_head, s2_head, s3_head, 3):
                 entry = slot3_queue.pop(0)
+                command_num += 1
                 s3 = entry["inst"]
 
     
@@ -110,12 +118,12 @@ def main():
                     # 正常非nop指令
                     if total_count >= 4:
                         f.write("\n")
-                        f.write("#pc = 0x{:08X}\n".format(write_line * 12))  # 写入8位十六进制地址
+                        f.write("#pc = 0x{:08X}\n".format(command_num * 4))  # 写入8位十六进制地址
                         total_count = 0
             f.write(f"{s1}|{s2}|{s3}\n")
 #              f.write(f"{s1} {s1_head}|{s2} {s2_head}|{s3} {s3_head}\n") # 调试用,用于查看头索引,跟踪依赖
             write_line += 1
-    print(f"已生成 {count} 次测试，共{write_line}行，写入 {output_path}")
+    print(f"共{write_line}行超长指令字，写入 {output_path}")
 
 if __name__ == "__main__":
     main()

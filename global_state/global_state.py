@@ -2,14 +2,26 @@
 
 import random
 
+# global_vars.py
+
 # 全局集合与字典
 written_registers = set()
 recent_written_registers = {}
+
+instr_count = 0
 
 # 初始化三个槽位队列
 slot1_queue = []
 slot2_queue = []
 slot3_queue = []
+
+def return_instr_count():
+    """
+    返回当前指令数量
+    """
+    global instr_count
+    return instr_count
+
 
 def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
     """
@@ -106,6 +118,8 @@ def enqueue_instruction(slot_queue, inst_str, dep_list):
     if len(dep_list) != 3:
         raise ValueError("依赖列表 dep_list 必须有三个元素，对应 slot1、slot2、slot3")
     
+    global instr_count
+    instr_count += 1
     slot_queue.append({
         "inst": inst_str,
         "dep": dep_list

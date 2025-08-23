@@ -3,6 +3,7 @@ import random
 
 from tool.tool import generate_imm, select_registers 
 from tool.tool import distribute_reg,store_data,insert_data_reg
+from tool.ram import generate_memory_imm
 from global_state.global_state import update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
@@ -57,11 +58,9 @@ def generate_load(bit_width):
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
-
-    imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["load"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
+    insert_data_reg(Rs,immbase,WAIT_TIMES["load"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
     #偏移量
-    imm9 = generate_imm(bits=9, low_zero=0)
     
     store_data(base_reg=Rs,data_reg=Rd,imm=imm9,bit_width=bit_width)
     Rd = select_registers(
@@ -84,10 +83,8 @@ def generate_loadu(bit_width):
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
 
-    imm16 = generate_imm(bits=ADDR_RANGE, low_zero=low_zero)
-    insert_data_reg(Rs,imm16,WAIT_TIMES["loadu"],slot2_wait=True,slot3_wait=True)
-    #偏移量
-    imm9 = generate_imm(bits=9, low_zero=0)
+    immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
+    insert_data_reg(Rs,immbase,WAIT_TIMES["loadu"],slot2_wait=True,slot3_wait=True)
     
     store_data(base_reg=Rs,data_reg=Rd,imm=imm9,bit_width=bit_width)
     Rd = select_registers(
@@ -108,7 +105,7 @@ def generate_loadi(bit_width):
     Rd,_ = distribute_reg()
 
     #偏移量
-    imm15 = generate_imm(bits=15, low_zero=0)
+    imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
     
     store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
     Rd = select_registers(
@@ -129,7 +126,7 @@ def generate_loadui(bit_width):
     Rd,_ = distribute_reg()
 
     #偏移量
-    imm15 = generate_imm(bits=15, low_zero=0)
+    imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
     
     store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
     Rd = select_registers(

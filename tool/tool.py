@@ -3,9 +3,10 @@ import random
 
 from global_state.global_state import update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
-from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
+from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+
 
 
 def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
@@ -132,13 +133,14 @@ def distribute_reg():
         )
         #给Rd寄存器赋存入地址的值
         imm32 = generate_imm(bits=32, low_zero=0)
-        insert_data_reg(Rd,imm32,0)
+        insert_data_reg(Rd,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
     Rs = select_registers(
         mode="GR",
         method="RANDOM",
         reg_type="",
         index=0,
-        used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+        #避免rs和rd寄存器相同
+        used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
     )
     return (Rd,Rs)
 

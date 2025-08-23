@@ -6,7 +6,7 @@ from global_state.global_state import update_written_registers, update_recent_wr
 from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
 
-from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from global_state.global_state import slot1_queue
 
 # 所有寄存器集合
 GR  = [f"GR{i}" for i in range(32)]

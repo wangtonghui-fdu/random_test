@@ -1,0 +1,47 @@
+"""
+内存地址配置文件
+定义不同内存区域的起始和结束地址
+"""
+
+class MemoryConfig:
+    """
+    内存地址范围配置类
+    用于硬件模块的内存区域划分
+    """
+    
+    # RAM内存地址范围（32位系统示例）
+    RAM_START = 0x0000_0000  # RAM起始地址
+    RAM_END   = 0x3FFF_FFFF  # RAM结束地址（1GB容量）
+
+    BANK_NUM = 24          # RAM分区数量
+    DATA_BLOCK_SIZE = 0x8000  # 数据块大小
+    
+    # ROM内存地址范围
+    ROM_START = 0x8000_0000  # ROM起始地址
+    ROM_END   = 0x8FFF_FFFF  # ROM结束地址（256MB容量）
+    
+    # FLASH内存地址范围
+    PERIPH_START = 0x4000_0000  # 外设起始地址
+    PERIPH_END   = 0x400F_FFFF  # 外设结束地址（1MB空间）
+
+
+    @staticmethod
+    def get_range(name: str) -> tuple:
+        """
+        通过名称获取地址范围
+        用法示例：start, end = MemoryConfig.get_range('RAM')
+        
+        参数：
+            name: 区域名称（如'RAM'、'ROM'等）
+        
+        返回：
+            包含起始和结束地址的元组(start, end)
+        
+        异常：
+            AttributeError: 当指定名称的区域不存在时抛出
+        """
+        return (
+            getattr(MemoryConfig, f"{name}_START"),
+            getattr(MemoryConfig, f"{name}_END")
+        )
+
