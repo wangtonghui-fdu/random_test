@@ -39,8 +39,8 @@ def main():
     output_name = sys.argv[1]
     try:
         count= int(sys.argv[2])
-        DATA_BLOCK["ram"] = calc_data_region(count)
-        print(f"数据区分配为: {DATA_BLOCK['ram']}")
+        DATA_BLOCK["RAM"] = calc_data_region(count)
+        print(f"数据区分配为: {DATA_BLOCK['RAM']}")
     except ValueError:
         print("错误：数量必须是整数")
         sys.exit(1)

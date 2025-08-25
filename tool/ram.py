@@ -6,7 +6,7 @@ BANK_NUM = MemoryConfig.BANK_NUM
 DATA_BLOCK_SIZE = MemoryConfig.DATA_BLOCK_SIZE
 DATA_BLOCK = {
     "FLASH": [MemoryConfig.PERIPH_START, MemoryConfig.PERIPH_END],
-    "RAM": (0,0),    # 也可以使用元组
+    "RAM": (0,0),
 }
 
 def calc_data_region(instruction_count: int):
@@ -43,16 +43,20 @@ def generate_memory_imm(bit_width, low_zero,need_base=True,imm_width=9):
 
     # 生成 imm_base，并确保其低位有 low_zero 个 0
     imm_base = 0
+    imm = 0
     # 只有在需要基地址时才生成 
-    if not need_base:
+    if need_base == True:
         imm_base = random.randint(addr_start, addr_end)
         imm_base = (imm_base >> low_zero) << low_zero  # 强制低位清零
+        # 生成二进制立即数 imm
+        imm = random.randint(0, 2 ** imm_width - 1)
 
-    # 生成二进制立即数 imm
-    imm = random.randint(0, 2 ^ imm_width - 1)
     # 检查是否在有效范围内
     offset  = bit_width // 8
-    while imm_base + (imm << offset) > addr_end:
-        imm = random.randint(0, 2 ^ imm_width - 1)  
+    while imm_base + (imm << offset) > addr_end or imm_base + (imm << offset) < addr_start:
+        if need_base == True:
+            imm = random.randint(0, 2 ** imm_width - 1)  
+        else:
+            imm = random.randint((addr_start >> offset), min((addr_end >> offset), 2 ** imm_width - 1))  
 
-    return f"0x{imm_base:X}", f"0x{imm:X}"
+    return f"0x{imm_base:X}", f"0x{imm:0{(imm_width + 3) // 4}X}"

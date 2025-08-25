@@ -53,7 +53,6 @@ def generate_store(bit_width):
     slot1_tail = get_queue_tail_index(slot1_queue,1)
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
-#      instr = f"store16 {Rd} {Rs} {imm9} {slot1_tail}"  #调试用
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
 
@@ -71,7 +70,6 @@ def generate_storeu(bit_width):
     slot1_tail = get_queue_tail_index(slot1_queue,1)
 
     instr = f"storeu{bit_width} {Rd} {Rs} {imm9}"
-#      instr = f"store16 {Rd} {Rs} {imm9} {slot1_tail}"  #调试用
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
 def generate_storei(bit_width):
@@ -97,11 +95,13 @@ def generate_store_loado(bit_width,mode = "store"):
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
     immbase = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)[0]
-    immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
+    immOFF = 0
+    while immOFF == 0:  #确保偏移量不为0
+        immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
 
-    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    insert_data_reg(Rs,immbase,WAIT_TIMES["storeo"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
     
-    #偏移量,
+    #偏移量
     offset_number = random.randint(-5, 5)
     access_number = random.randint(10,20)
 
@@ -123,7 +123,7 @@ def generate_store_loado(bit_width,mode = "store"):
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
     if mode == "load":
-        insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+        insert_data_reg(Rs,immBar,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
         slot1_tail = get_queue_tail_index(slot1_queue,1)
         slot3_tail = get_queue_tail_index(slot3_queue,3)
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"

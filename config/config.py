@@ -21,8 +21,8 @@ class MemoryConfig:
     ROM_END   = 0x8FFF_FFFF  # ROM结束地址（256MB容量）
     
     # FLASH内存地址范围
-    PERIPH_START = 0x4000_0000  # 外设起始地址
-    PERIPH_END   = 0x400F_FFFF  # 外设结束地址（1MB空间）
+    PERIPH_START = 0x3000_0000 
+    PERIPH_END   = 0x301F_FFFF 
 
 
     @staticmethod

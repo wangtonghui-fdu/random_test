@@ -8,7 +8,6 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 
 
-
 def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
     """
     随机或指定选择一个寄存器，避免重复使用 used_regs 中的寄存器（仅 RANDOM 模式）。
