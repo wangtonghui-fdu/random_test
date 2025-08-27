@@ -2,6 +2,18 @@
 内存地址配置文件
 定义不同内存区域的起始和结束地址
 """
+BASE_PC = 0x00000400 # 程序计数器初始地址
+
+class RegConfig:
+    """
+    寄存器数量
+    """
+    # 各种寄存器数量
+    GR_NUM = 30
+    BAR_NUM = 4
+    MR_NUM = 4 
+    OFF_NUM = 4 
+    
 
 class MemoryConfig:
     """
@@ -23,6 +35,7 @@ class MemoryConfig:
     # FLASH内存地址范围
     PERIPH_START = 0x3000_0000 
     PERIPH_END   = 0x301F_FFFF 
+
 
 
     @staticmethod

@@ -2,6 +2,11 @@
 
 import random
 
+from config.config import RegConfig
+GR_NUM = RegConfig.GR_NUM
+BAR_NUM = RegConfig.BAR_NUM
+MR_NUM = RegConfig.MR_NUM
+OFF_NUM = RegConfig.OFF_NUM
 # global_vars.py
 
 # 全局集合与字典
@@ -34,10 +39,10 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
     global written_registers, recent_written_registers
 
     # 所有寄存器集合
-    GR  = [f"GR{i}" for i in range(32)]
-    OFF = [f"OFF{i}" for i in range(4)]
-    BAR = [f"BAR{i}" for i in range(4)]
-    MR  = [f"MR{i}" for i in range(4)]
+    GR  = [f"GR{i}" for i in range(GR_NUM)]
+    OFF = [f"OFF{i}" for i in range(OFF_NUM)]
+    BAR = [f"BAR{i}" for i in range(BAR_NUM)]
+    MR  = [f"MR{i}" for i in range(MR_NUM)]
     ALL = GR + OFF + BAR + MR
 
     # 类型映射

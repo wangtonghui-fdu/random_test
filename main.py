@@ -14,6 +14,8 @@ from global_state.global_state import get_queue_head_index,return_instr_count
 from tool.ram import calc_data_region
 from tool.ram import DATA_BLOCK
 
+from config.config import BASE_PC
+
 OUTPUT_DIR = "generate"
 TEMPLATE_FILE = os.path.join("txt", "start.s")
 
@@ -103,6 +105,7 @@ def main():
     
             # 检测当前是否包含nop
             current_is_nop = (s1 == "nop") or (s2 == "nop") or (s3 == "nop")
+            pc = command_num * 4 + BASE_PC
     
             if current_is_nop:
                 in_nop_sequence = True
@@ -111,14 +114,14 @@ def main():
                     # nop序列刚结束，检查是否需要换行
                     if total_count >= 4:
                         f.write("\n")  # 写入换行符
-                        f.write("#pc = 0x{:08X}\n".format(write_line * 12))  # 写入8位十六进制地址
+                        f.write("#pc = 0x{:08X}\n".format(pc))  # 写入8位十六进制地址
                         total_count = 0
                     in_nop_sequence = False
                 else:
                     # 正常非nop指令
                     if total_count >= 4:
                         f.write("\n")
-                        f.write("#pc = 0x{:08X}\n".format(command_num * 4))  # 写入8位十六进制地址
+                        f.write("#pc = 0x{:08X}\n".format(pc))  # 写入8位十六进制地址
                         total_count = 0
             f.write(f"{s1}|{s2}|{s3}\n")
 #              f.write(f"{s1} {s1_head}|{s2} {s2_head}|{s3} {s3_head}\n") # 调试用,用于查看头索引,跟踪依赖

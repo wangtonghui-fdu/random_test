@@ -10,11 +10,17 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index,n
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 
+from config.config import RegConfig
+GR_NUM = RegConfig.GR_NUM
+BAR_NUM = RegConfig.BAR_NUM
+MR_NUM = RegConfig.MR_NUM
+OFF_NUM = RegConfig.OFF_NUM
+
 # 所有寄存器集合
-GR  = [f"GR{i}" for i in range(32)]
-OFF = [f"OFF{i}" for i in range(4)]
-BAR = [f"BAR{i}" for i in range(4)]
-MR  = [f"MR{i}" for i in range(4)]
+GR  = [f"GR{i}" for i in range(GR_NUM)]
+OFF = [f"OFF{i}" for i in range(OFF_NUM)]
+BAR = [f"BAR{i}" for i in range(BAR_NUM)]
+MR  = [f"MR{i}" for i in range(MR_NUM)]
 # Define macro parameters for each function's waiting time
 
 ADDR_RANGE = 16 #地址范围的2进制位数

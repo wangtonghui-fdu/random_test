@@ -123,7 +123,7 @@ def generate_store_loado(bit_width,mode = "store"):
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
     if mode == "load":
-        insert_data_reg(Rs,immBar,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+        insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
         slot1_tail = get_queue_tail_index(slot1_queue,1)
         slot3_tail = get_queue_tail_index(slot3_queue,3)
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"
