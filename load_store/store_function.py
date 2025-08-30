@@ -1,20 +1,26 @@
 import random
 
 
-from tool.tool import generate_imm, select_registers 
-from tool.tool import distribute_reg,store_data,insert_data_reg
+from tool.tool import generate_imm
+from tool.tool import distribute_reg,insert_data_reg
 from tool.ram import generate_memory_imm
-from global_state.global_state import update_written_registers, update_recent_written_registers
-from global_state.global_state import recent_written_registers
-from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
+from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from config.config import RegConfig
+# 所有寄存器集合
+
+# 寄存器数量
+GR_NUM = RegConfig.GR_NUM
+OFF_NUM = RegConfig.OFF_NUM
+BAR_NUM = RegConfig.BAR_NUM
+MR_NUM = RegConfig.MR_NUM
 
 # 所有寄存器集合
-GR  = [f"GR{i}" for i in range(32)]
-OFF = [f"OFF{i}" for i in range(4)]
-BAR = [f"BAR{i}" for i in range(4)]
-MR  = [f"MR{i}" for i in range(4)]
+GR  = [f"GR{i}" for i in range(GR_NUM)]
+OFF = [f"OFF{i}" for i in range(OFF_NUM)]
+BAR = [f"BAR{i}" for i in range(BAR_NUM)]
+MR  = [f"MR{i}" for i in range(MR_NUM)]
 # Define macro parameters for each function's waiting time
 
 ADDR_RANGE = 16 #地址范围的2进制位数
@@ -77,6 +83,8 @@ def generate_storei(bit_width):
      
     #偏移量
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
+    if imm15 == None:
+        return None
 
     instr = f"storei{bit_width} {Rd} {imm15}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
@@ -86,6 +94,8 @@ def generate_storeui(bit_width):
      
     #立即数地址
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
+    if imm15 == None:
+        return None
 
     instr = f"storeui{bit_width} {Rd} {imm15}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])

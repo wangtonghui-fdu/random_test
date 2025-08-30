@@ -3,7 +3,7 @@ import os
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from slot1.mov import handle_slot1_instr
+from slot1.slot1 import handle_slot1_instr
 from load_store.load_store import handle_slot2_instr
 from load_store.load_store import handle_slot3_instr
 

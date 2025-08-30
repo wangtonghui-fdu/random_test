@@ -7,6 +7,12 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 
+from config.config import RegConfig
+GR_NUM = RegConfig.GR_NUM
+BAR_NUM = RegConfig.BAR_NUM
+MR_NUM = RegConfig.MR_NUM
+OFF_NUM = RegConfig.OFF_NUM
+
 
 def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
     """
@@ -71,6 +77,87 @@ def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
     else:
         raise ValueError("method 应为 'RANDOM' 或 'FIXED'")
 
+
+
+def select_pairs(mode="read", used_regs=None, require_even=False):
+    """
+    返回一对连续的 GR 寄存器（如 ("GR5","GR6")）。
+
+    参数：
+      - mode:
+          "read":  优先返回两个连续且在 used_regs(=已写过集合) 中的寄存器；
+                   若不存在，则找“一个写过+一个没写过”，对没写过的补写一次；
+                   若还不存在，则找“两者都没写过”，并补写两次。
+          "write": 返回两个连续且不在 recent_written_registers 中的寄存器。
+                   （注意：这里不是“没写过”，而是“最近未写过”）
+
+      - used_regs: 已写过的寄存器集合（等价于之前描述的 written_registers）。
+                   若为 None，按空集合处理。
+
+      - require_even: 默认为 False；若为 True，则要求返回对的第一个寄存器编号为偶数。
+
+    依赖全局:
+      - GR_NUM: 总 GR 数量
+      - recent_written_registers: dict，如 {"GR3": 1, "GR4": 0, ...}；write 模式只看“是否存在键”
+      - generate_imm(width, signed_flag)
+      - insert_data_reg(reg, imm32, wait_times=2)
+    """
+    # 统一 used_regs（避免 None 导致的 in 操作类型问题）
+    used = set(used_regs) if used_regs is not None else set()
+
+    # 所有连续对 (GR0,GR1), (GR1,GR2), ..., (GR{N-2}, GR{N-1})
+    pairs = [(f"GR{i}", f"GR{i+1}") for i in range(max(0, GR_NUM - 1))]
+
+    # 若要求首寄存器为偶数，则先过滤
+    if require_even:
+        pairs = [p for p in pairs if (int(p[0][2:]) % 2 == 0)]
+
+    if not pairs:
+        raise RuntimeError("没有可用的寄存器对可供选择（受 require_even 约束）")
+
+    if mode == "read":
+        # 1) 优先：两个都写过
+        written_pairs = [p for p in pairs if p[0] in used and p[1] in used]
+        if written_pairs:
+            return random.choice(written_pairs)
+
+        # 2) 退化：一个写过 + 一个没写过（对没写过的那个补写一次）
+        half_pairs = [p for p in pairs if (p[0] in used) ^ (p[1] in used)]
+        if half_pairs:
+            p = random.choice(half_pairs)
+            for reg in p:
+                if reg not in used:
+                    imm32 = generate_imm(32, 0)
+                    insert_data_reg(reg, imm32, wait_times=2)
+                    # 可选：如果你希望“补写”后立刻被视为已写过，可在此更新 used：
+                    # used.add(reg)
+            return p
+
+        # 3) 最后退化：两个都没写过（补写两次）
+        never_pairs = [p for p in pairs if (p[0] not in used and p[1] not in used)]
+        if never_pairs:
+            p = random.choice(never_pairs)
+            for reg in p:
+                imm32 = generate_imm(32, 0)
+                insert_data_reg(reg, imm32, wait_times=2)
+                # 同上，可选：used.add(reg)
+            return p
+
+        raise RuntimeError("没有可用的寄存器可供选择")
+
+    elif mode == "write":
+        # 需求：两个都不在“最近写过”列表里（仅检查键是否存在）
+        recent = recent_written_registers or {}
+        writable_pairs = [p for p in pairs if (p[0] not in recent and p[1] not in recent)]
+        if not writable_pairs:
+            raise RuntimeError("没有可用的寄存器对可供写入")
+        return random.choice(writable_pairs)
+
+    else:
+        raise ValueError("mode 参数必须是 'read' 或 'write'")
+
+
+
 def generate_imm(bits: int, low_zero: int) -> str:
     """
     生成一个随机立即数，满足指定总位数，并确保低位为0的位数。
@@ -90,7 +177,7 @@ def generate_imm(bits: int, low_zero: int) -> str:
     return hex_str
 
 
-def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False):
+def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned"):
     """
     将立即数 imm 插入到寄存器 reg 中，分为高低两部分。
     imm 应为小写十六进制字符串，如 '0x0040'
@@ -98,7 +185,7 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     slot2_wait 和 slot3_wait 控制是否等待当前 slot2 和 slot3 的指令队列。
     """
 
-    imm_hex = f"{int(imm, 16):08X}" 
+    imm_hex = format_imm(imm = imm, mode=mode,width=32)
     high_bits = imm_hex[:4] 
     low_bits = imm_hex[4:] 
     high_part = f"0x{high_bits}"
@@ -120,27 +207,51 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     instr = f"movigh {reg} {high_part}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
 
-def distribute_reg():
-    Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
-    if Rd == None:
+def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32):
+    if reg1_set :
+        Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
+        if Rd == None:
+            Rd = select_registers(
+                mode="GR",
+                method="RANDOM",
+                reg_type="",
+                index=0,
+                used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+            )
+            #给Rd寄存器赋存入地址的值
+            imm32 = generate_imm(bits=reg1_bits, low_zero=0)
+            insert_data_reg(Rd,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
+    else:
         Rd = select_registers(
+                mode="GR",
+                method="RANDOM",
+                reg_type="",
+                index=0,
+                used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+        )
+    if reg2_set :
+        Rs = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
+        if Rs == None:
+            Rs = select_registers(
+                mode="GR",
+                method="RANDOM",
+                reg_type="",
+                index=0,
+                used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
+            )
+            #给Rs寄存器赋存入地址的值
+            imm32 = generate_imm(bits=reg2_bits, low_zero=0)
+            insert_data_reg(Rs,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
+    else:
+        Rs = select_registers(
             mode="GR",
             method="RANDOM",
             reg_type="",
             index=0,
-            used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+            #避免rs和rd寄存器相同
+            used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
         )
-        #给Rd寄存器赋存入地址的值
-        imm32 = generate_imm(bits=32, low_zero=0)
-        insert_data_reg(Rd,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
-    Rs = select_registers(
-        mode="GR",
-        method="RANDOM",
-        reg_type="",
-        index=0,
-        #避免rs和rd寄存器相同
-        used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
-    )
+
     return (Rd,Rs)
 
 #store数据进入某地址的函数
@@ -155,3 +266,52 @@ def store_data(data_reg,imm, base_reg = None,bit_width = 32):
     slot1_tail = get_queue_tail_index(slot1_queue,1)
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
+
+def format_imm(imm, mode="unsigned", width=32, src_width=9):
+    """
+    将立即数格式化为给定位宽的十六进制字符串。
+    - imm: 十六进制字符串(可带0x/下划线)或整数
+    - mode: 'signed' 或 'unsigned'
+    - width: 目标位宽（默认32）
+    - src_width: 源位宽（用于符号扩展的基准；强烈建议显式传入）
+    """
+    if mode not in ("signed", "unsigned"):
+        raise ValueError("mode 必须是 'signed' 或 'unsigned'")
+    if not isinstance(width, int) or width <= 0:
+        raise ValueError("width 必须为正整数")
+
+    # 解析 imm -> value（Python int）
+    if isinstance(imm, str):
+        s = imm.strip().replace("_", "")
+        if s.lower().startswith("0x"):
+            s = s[2:]
+        value = int(s or "0", 16)
+        # 若未指定 src_width，字符串默认用其十六进制长度 * 4
+        inferred_src_width = max(1, len(s) * 4) if s else 1
+    elif isinstance(imm, int):
+        value = imm
+        # 若未指定 src_width，整数默认直接用目标位宽（更符合“我就想把它当成这个宽度的立即数”）
+        inferred_src_width = width
+    else:
+        raise TypeError(f"imm 必须为 str 或 int，收到 {type(imm)}")
+
+    if src_width is None:
+        src_width = inferred_src_width
+
+    if not isinstance(src_width, int) or src_width <= 0:
+        raise ValueError("src_width 必须为正整数")
+
+    # ===== 符号扩展（严格按 src_width 的最高位）=====
+    if mode == "signed":
+        sign_bit = (value >> (src_width - 1)) & 1
+        if sign_bit:
+            # 把 [src_width, width) 段全部置1
+            value |= (~0) << src_width
+
+    # 目标位宽截断
+    mask = (1 << width) - 1
+    value &= mask
+
+    # 十六进制宽度：ceil(width/4)
+    hex_len = (width + 3) // 4
+    return f"{value:0{hex_len}X}"

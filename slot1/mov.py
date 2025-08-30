@@ -1,18 +1,24 @@
-import random
 
 
 from tool.tool import generate_imm, select_registers 
-from global_state.global_state import update_written_registers, update_recent_written_registers
+from global_state.global_state import GR_NUM, update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
 
 from global_state.global_state import slot1_queue
+from config.config import RegConfig
+
+# 寄存器数量
+GR_NUM = RegConfig.GR_NUM
+OFF_NUM = RegConfig.OFF_NUM
+BAR_NUM = RegConfig.BAR_NUM
+MR_NUM = RegConfig.MR_NUM
 
 # 所有寄存器集合
-GR  = [f"GR{i}" for i in range(32)]
-OFF = [f"OFF{i}" for i in range(4)]
-BAR = [f"BAR{i}" for i in range(4)]
-MR  = [f"MR{i}" for i in range(4)]
+GR  = [f"GR{i}" for i in range(GR_NUM)]
+OFF = [f"OFF{i}" for i in range(OFF_NUM)]
+BAR = [f"BAR{i}" for i in range(BAR_NUM)]
+MR  = [f"MR{i}" for i in range(MR_NUM)]
 # Define macro parameters for each function's waiting time
 
 WAIT_TIMES = {
@@ -25,33 +31,6 @@ WAIT_TIMES = {
     "movc2g": 1,  
 }
 
-def handle_slot1_instr(instr_name: str):
-    """
-    MOV 指令分发函数，根据 instr_name 调用对应子函数
-    支持 random - 随机选择一个指令执行
-    其他无效指令将静默忽略
-    """
-    instr_name = instr_name.lower()
-    mov_instr_map = {
-        "movigh": generate_movigh,
-        "movigl": generate_movigl,
-        "moviglz": generate_moviglz,
-        "moviglx": generate_moviglx,
-        "movg2c": generate_movg2c,
-        "movg2g": generate_movg2g,
-        "movc2g": generate_movc2g,
-        "random": None,  # 特殊标记
-        "random1": None  # 特殊标记
-    }
-
-    if instr_name == "random" or instr_name == "random1":
-        # 创建随机选择池（排除 random 自身）
-        choices = [key for key in mov_instr_map.keys() if key != "random" and key != "random1"]
-        # 随机选择一个指令并执行
-        mov_instr_map[random.choice(choices)]()
-    elif instr_name in mov_instr_map:
-        mov_instr_map[instr_name]()  # 执行指定指令
-    # 其他情况静默不执行
 
 
 #检验是否写入OFF,BAR,MR寄存器的函数，因为这三种寄存器不会打印报告，所以移出重新看看
@@ -61,8 +40,6 @@ def insert_movg2g(reg):
         Rd = select_registers(
             mode="GR",
             method="RANDOM",
-            reg_type="",
-            index=0,
             used_regs = [key for key, value in recent_written_registers.items() if value > 1]
         )
         update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
@@ -76,8 +53,6 @@ def generate_movigh(mode="ALL"):
     Rd = select_registers(
         mode=mode,
         method="RANDOM",
-        reg_type="",
-        index=0,
         used_regs = [key for key, value in recent_written_registers.items() if value > 1]
     )
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器

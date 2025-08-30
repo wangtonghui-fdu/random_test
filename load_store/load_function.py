@@ -112,6 +112,8 @@ def generate_loadi(bit_width):
 
     #偏移量
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
+    if imm15 == None:
+        return None
     
     store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
     Rd = select_registers(
@@ -133,6 +135,8 @@ def generate_loadui(bit_width):
 
     #偏移量
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
+    if imm15 == None:
+        return None
     
     store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
     Rd = select_registers(

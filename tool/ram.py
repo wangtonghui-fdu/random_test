@@ -57,6 +57,8 @@ def generate_memory_imm(bit_width, low_zero,need_base=True,imm_width=9):
         if need_base == True:
             imm = random.randint(0, 2 ** imm_width - 1)  
         else:
+            if addr_start >> offset > 2 ** imm_width - 1:
+                return None, None
             imm = random.randint((addr_start >> offset), min((addr_end >> offset), 2 ** imm_width - 1))  
 
     return f"0x{imm_base:X}", f"0x{imm:0{(imm_width + 3) // 4}X}"
