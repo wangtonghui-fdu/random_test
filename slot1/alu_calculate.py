@@ -106,7 +106,7 @@ def generate_srl64():
 
 #reg是三个寄存器的指令
 def generate_alu_reg(mode = "add"):
-    if mode in ["add","addc","sub","subc","and","or","xor","max","min","mul32","mulu32"]:
+    if mode not in ["sra","sl","srl"]:
         Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     else:
@@ -122,7 +122,6 @@ def generate_alu_reg(mode = "add"):
             imm = generate_imm(32,0)
 
         insert_data_reg(reg = Rt,imm = imm,wait_times = 1)
-        check_control()
 
 
     #随机选择是否测试进位
@@ -170,11 +169,11 @@ def generate_alu_reg_2(mode = "not"):
         if mode == "sat64":
             random_check_control = random.randint(0,2)
             if random_check_control == 0:
-                insert_control("0x00000000")
+                insert_control("0x0000")
             elif random_check_control == 1:
-                insert_control("0x00002000")
+                insert_control("0x2000")
             elif random_check_control == 2:
-                insert_control("0x00003000")
+                insert_control("0x3000")
             
             
             
@@ -208,7 +207,7 @@ def generate_select():
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     random_check_control = random.randint(0,1)
     if random_check_control == 0: 
-        insert_control("0x00f0")
+        insert_control("0x0010")
 
     instr = f"select {Rd} {Rs} {Rt}"
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
@@ -220,7 +219,7 @@ def generate_setc():
     instr = f"setc {Rd}"
     random_check_control = random.randint(0,1)
     if random_check_control == 0: 
-        insert_control("0x00f0")
+        insert_control("0x0010")
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])

@@ -4,7 +4,7 @@ import random
 from tool.tool import generate_imm
 from tool.tool import distribute_reg,insert_data_reg
 from tool.ram import generate_memory_imm
-from global_state.global_state import enqueue_instruction,get_queue_tail_index
+from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 from config.config import RegConfig
@@ -83,7 +83,8 @@ def generate_storei(bit_width):
      
     #偏移量
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
-    if imm15 == None:
+    #最大访问地址还是没到达内存区，不生成该指令
+    if imm15 == "0x0000":
         return None
 
     instr = f"storei{bit_width} {Rd} {imm15}"
@@ -104,19 +105,21 @@ def generate_store_loado(bit_width,mode = "store"):
     Rd,Rs = distribute_reg()
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
-    immbase = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)[0]
+
     immOFF = 0
     while immOFF == 0:  #确保偏移量不为0
         immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
 
-    insert_data_reg(Rs,immbase,WAIT_TIMES["storeo"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    access_number = random.randint(10, 20)
+    numMR = access_number * int(immOFF,16)
+    immMR = hex(numMR)
+    immbase = generate_memory_imm(bit_width=bit_width,low_zero=low_zero,MR=numMR)[0]
+
     
     #偏移量
-    offset_number = random.randint(-5, 5)
-    access_number = random.randint(10,20)
+    offset_number = random.randint(1, 5) * random.choice([-1, 1])
 
     immBar = hex(int(immbase,16) + offset_number * int(immOFF,16))
-    immMR = hex(access_number * int(immOFF,16))
 
     register_number = random.randint(0, 3)
     BAR = f"BAR{register_number}" 
@@ -126,6 +129,8 @@ def generate_store_loado(bit_width,mode = "store"):
     insert_data_reg(BAR,immBar,access_number,slot2_wait= True,slot3_wait=True)
     insert_data_reg(MR,immMR,access_number,slot2_wait=True,slot3_wait=True)
     insert_data_reg(OFF,immOFF,access_number,slot2_wait=True,slot3_wait=True)
+    insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+#      nop(1,1)
 
     instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
     slot1_tail = get_queue_tail_index(slot1_queue,1)

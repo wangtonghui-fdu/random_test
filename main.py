@@ -42,7 +42,15 @@ def main():
     try:
         count= int(sys.argv[2])
         DATA_BLOCK["RAM"] = calc_data_region(count)
-        print(f"数据区分配为: {DATA_BLOCK['RAM']}")
+        if DATA_BLOCK["RAM"] != (0,0):
+            start_addr = hex(DATA_BLOCK["RAM"][0])
+            end_addr = hex(DATA_BLOCK["RAM"][1])
+            print(f"数据区分配为: RAM[{start_addr} ~ {end_addr}]")
+        else:
+            start_addr = hex(DATA_BLOCK["FLASH"][0])
+            end_addr = hex(DATA_BLOCK["FLASH"][1])
+            print("RAM无可用空间，所有数据将放在外设区")
+            print(f"数据区分配为: FLASH[{start_addr} ~ {end_addr}]")
     except ValueError:
         print("错误：数量必须是整数")
         sys.exit(1)

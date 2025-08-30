@@ -59,11 +59,11 @@ def generate_movigh(mode="ALL"):
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["movigh"],allow_decrease=True)  # 设置倒计时
 
     imm16 = generate_imm(bits=16, low_zero=0)
-    instr = f"movigl {Rd} {imm16}"
+    instr = f"movigh {Rd} {imm16}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
 
     imm16 = generate_imm(bits=16, low_zero=0)
-    instr = f"movigh {Rd} {imm16}"
+    instr = f"movigl {Rd} {imm16}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
 
     insert_movg2g(Rd)

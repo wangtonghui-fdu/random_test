@@ -29,7 +29,7 @@ WAIT_TIMES = {
     "load": 5,
     "store": 5,
 
-    "loadu": 1,
+    "loadu": 5,
     "storeu": 5,
 
     "loado16": 1,
@@ -112,7 +112,7 @@ def generate_loadi(bit_width):
 
     #偏移量
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
-    if imm15 == None:
+    if imm15 == "0x0000":
         return None
     
     store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)
@@ -135,7 +135,7 @@ def generate_loadui(bit_width):
 
     #偏移量
     imm15 = generate_memory_imm(bit_width=bit_width,low_zero=0,need_base=False,imm_width=15)[1]
-    if imm15 == None:
+    if imm15 == "0x0000":
         return None
     
     store_data(data_reg=Rd,imm=imm15,bit_width=bit_width)

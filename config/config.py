@@ -22,8 +22,8 @@ class MemoryConfig:
     """
     
     # RAM内存地址范围（32位系统示例）
-    RAM_START = 0x0000_0000  # RAM起始地址
-    RAM_END   = 0x3FFF_FFFF  # RAM结束地址（1GB容量）
+    RAM_START = 0x000A_0000# RAM起始地址
+    RAM_END   = 0x000B_FFFF# RAM结束地址（1GB容量）
 
     BANK_NUM = 24          # RAM分区数量
     DATA_BLOCK_SIZE = 0x8000  # 数据块大小

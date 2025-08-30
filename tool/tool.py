@@ -158,7 +158,7 @@ def select_pairs(mode="read", used_regs=None, require_even=False):
 
 
 
-def generate_imm(bits: int, low_zero: int) -> str:
+def generate_imm(bits: int, low_zero: int,min = 0) -> str:
     """
     生成一个随机立即数，满足指定总位数，并确保低位为0的位数。
     返回小写十六进制字符串，如 '0x0040'
@@ -169,7 +169,7 @@ def generate_imm(bits: int, low_zero: int) -> str:
         raise ValueError("low_zero 不能大于 bits")
 
     usable_bits = bits - low_zero
-    value = random.randint(0, (1 << usable_bits) - 1)
+    value = random.randint(min, (1 << usable_bits) - 1)
     value <<= low_zero
 
     # 小写十六进制格式
@@ -193,8 +193,6 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
 
     update_written_registers([reg], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
-    instr = f"movigl {reg} {low_part}"
-
     slot2_tail = 0
     slot3_tail = 0
     if slot2_wait:
@@ -202,10 +200,12 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     if slot3_wait:
         slot3_tail = get_queue_tail_index(queue = slot3_queue,slot=3)
 
+    instr = f"movigl {reg} {low_part}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
-    
+
     instr = f"movigh {reg} {high_part}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+
 
 def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32):
     if reg1_set :

@@ -16,9 +16,9 @@ def handle_slot1_instr(instr_name: str):
         "movigl": generate_movigl,
         "moviglz": generate_moviglz,
         "moviglx": generate_moviglx,
-        "movg2c": generate_movg2c,
+#          "movg2c": generate_movg2c,
         "movg2g": generate_movg2g,
-        "movc2g": generate_movc2g,
+#          "movc2g": generate_movc2g,
     }
     alu_compare_instr_map = {
         "eqi" : generate_eqi,
