@@ -32,10 +32,10 @@ def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
         used_regs = []
 
     # 所有寄存器集合
-    GR  = [f"GR{i}" for i in range(32)]
-    OFF = [f"OFF{i}" for i in range(4)]
-    BAR = [f"BAR{i}" for i in range(4)]
-    MR  = [f"MR{i}" for i in range(4)]
+    GR  = [f"GR{i}" for i in range(GR_NUM)]
+    OFF = [f"OFF{i}" for i in range(OFF_NUM)]
+    BAR = [f"BAR{i}" for i in range(BAR_NUM)]
+    MR  = [f"MR{i}" for i in range(MR_NUM)]
 
     # 根据 mode 决定允许选择的集合
     if mode == "GR":

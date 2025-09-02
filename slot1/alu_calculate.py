@@ -32,27 +32,6 @@ WAIT_TIMES = {
     "not": 1,
 }
 
-def generate_addi(): 
-    generate_alu_imm(mode = "addi") 
-
-def generate_addic(): 
-    generate_alu_imm(mode = "addic") 
-
-def generate_subi():
-    generate_alu_imm(mode = "subi")
-
-def generate_subic():
-    generate_alu_imm(mode = "subic")
-
-def generate_sli():
-    generate_alu_imm(mode = "sli")
-
-def generate_srli():
-    generate_alu_imm(mode = "srli")
-
-def generate_srai():
-    generate_alu_imm(mode = "srai")
-
 
 def generate_add():
     generate_alu_reg(mode = "add")
@@ -136,7 +115,7 @@ def generate_alu_reg(mode = "add"):
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
 
     # 检查进位是否被设置
-    if mode == "sl" or mode == "sra" or mode == "srl":
+    if mode in ["addc","add","subc","sub","sra","sl","srl"]:
         check_control()
 
 def generate_not():
@@ -236,7 +215,7 @@ def generate_bfst():
 def generate_bf(mode = "bfext"):
     Rs = distribute_reg(reg1_set=True,reg1_bits=32)[0]
     imm1 = generate_imm(5,0)
-    imm2 = generate_imm(5,0)
+    imm2 = generate_imm(5,0,min=1)
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
 
     instr = f"{mode} {Rd} {Rs} {imm1} {imm2}"
@@ -244,7 +223,28 @@ def generate_bf(mode = "bfext"):
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
-    
+
+def generate_addi(): 
+    generate_alu_imm(mode = "addi") 
+
+def generate_addic(): 
+    generate_alu_imm(mode = "addic") 
+
+def generate_subi():
+    generate_alu_imm(mode = "subi")
+
+def generate_subic():
+    generate_alu_imm(mode = "subic")
+
+def generate_sli():
+    generate_alu_imm(mode = "sli")
+
+def generate_srli():
+    generate_alu_imm(mode = "srli")
+
+def generate_srai():
+    generate_alu_imm(mode = "srai")
+   
 
 #imm是两个寄存器加一个操作数的指令
 def generate_alu_imm(mode = "addi"): 
@@ -272,8 +272,7 @@ def generate_alu_imm(mode = "addi"):
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
 
     # 检查进位是否被设置
-    if mode == "sli" or mode == "srai" or mode == "srli":
-        check_control()
+    check_control()
 
 def generate_mac16():
     generate_mac(mode = "mac16")
