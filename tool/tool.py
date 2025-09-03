@@ -6,6 +6,7 @@ from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from global_state.global_state import nop
 
 from config.config import RegConfig
 GR_NUM = RegConfig.GR_NUM
@@ -176,8 +177,9 @@ def generate_imm(bits: int, low_zero: int,min = 0) -> str:
     hex_str = f"0x{value:0{(bits + 3) // 4}x}"
     return hex_str
 
-
-def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned"):
+# 为了增加随机程度，我们不止使用movigl/movigh指令
+# 还可以使用其他alu指令
+def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned",use_mov = True):
     """
     将立即数 imm 插入到寄存器 reg 中，分为高低两部分。
     imm 应为小写十六进制字符串，如 '0x0040'
@@ -185,14 +187,23 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     slot2_wait 和 slot3_wait 控制是否等待当前 slot2 和 slot3 的指令队列。
     """
 
-    imm_hex = format_imm(imm = imm, mode=mode,width=32)
-    high_bits = imm_hex[:4] 
-    low_bits = imm_hex[4:] 
-    high_part = f"0x{high_bits}"
-    low_part = f"0x{low_bits}"
+    alu_calculate_instr_map = {
+        # === 立即数型 ALU ===
+        "addi":11,
+        "addic":11,
+        "subi":11,
+        "subic":11,
 
-    update_written_registers([reg], mode="write") #更新已经使用过的寄存器
-    update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
+        # === 寄存器型 ALU（二/三操作数）===
+        "add":32,
+        "addc":32,
+        "sub":32,
+        "subc":32,
+        "and":32,
+        "or":32,
+        "xor":32,
+    }
+    random_mode = random.randint(0,3)
     slot2_tail = 0
     slot3_tail = 0
     if slot2_wait:
@@ -200,11 +211,66 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     if slot3_wait:
         slot3_tail = get_queue_tail_index(queue = slot3_queue,slot=3)
 
-    instr = f"movigl {reg} {low_part}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+    if random_mode != 0 or use_mov:
+        imm_hex = format_imm(imm = imm, mode=mode,width=32)
+        high_bits = imm_hex[:4] 
+        low_bits = imm_hex[4:] 
+        high_part = f"0x{high_bits}"
+        low_part = f"0x{low_bits}"
 
-    instr = f"movigh {reg} {high_part}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+        update_written_registers([reg], mode="write") #更新已经使用过的寄存器
+        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
+
+        instr = f"movigl {reg} {low_part}"
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+    
+        instr = f"movigh {reg} {high_part}"
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+    else:
+         random_instr = random.choice(list(alu_calculate_instr_map.keys()))
+         imm_bits = alu_calculate_instr_map[random_instr]
+         insert_data_instr(reg, imm,imm_bits, random_instr, wait_times, slot2_wait, slot3_wait)
+
+
+def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,slot3_wait = False):
+    if slot2_wait:
+        slot2_tail = get_queue_tail_index(queue = slot2_queue,slot=2)
+    else:
+        slot2_tail = 0
+    if slot3_wait:
+        slot3_tail = get_queue_tail_index(queue = slot3_queue,slot=3)
+    else:
+        slot3_tail = 0
+    if instr in {"addc","addic","subc","subic"}:
+        insert_control("0x0000") #清除进位
+
+    if instr in {"addi","subi","addic","subic"}:
+        imm1,imm2 = decompose_imm(imm_hex = imm,mode = instr,bit2=imm_bits)
+        Rs = select_registers(
+                mode="GR",
+                method="RANDOM",
+                reg_type="",
+                index=0,
+                used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [reg]
+        ) 
+        update_written_registers([reg], mode="write") #更新已经使用过的寄存器
+        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
+        insert_data_reg(Rs,imm1,wait_times=1)
+        instr = f"{instr} {reg} {Rs} {imm2}"
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+    elif instr in {"add","sub","addc","subc","and","or","xor"}:
+
+        imm1,imm2 = decompose_imm(imm_hex = imm,mode = instr,bit2=imm_bits)
+        Rs1,Rs2 = distribute_reg(reg1_set = False,reg2_set = False,reg1_bits = 32,reg2_bits = 32)
+
+        update_written_registers([Rs1,Rs2], mode="write") #更新已经使用过的寄存器
+        update_recent_written_registers([Rs1,Rs2], ttl=wait_times,allow_decrease=True)
+        insert_data_reg(Rs1,imm1,wait_times=1)
+        insert_data_reg(Rs2,imm2,wait_times=1)
+        instr = f"{instr} {reg} {Rs1} {Rs2}"
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
+    else:
+        raise ValueError("不支持的指令类型")
 
 
 def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32):
@@ -315,3 +381,80 @@ def format_imm(imm, mode="unsigned", width=32, src_width=9):
     # 十六进制宽度：ceil(width/4)
     hex_len = (width + 3) // 4
     return f"{value:0{hex_len}X}"
+
+
+def decompose_imm(imm_hex, mode="add", bit2=11):
+    """
+    将32位立即数拆分为两个指定位数的立即数，使 imm1 <op> imm2 == imm_int
+    imm1 始终32位，imm2 只有 bit2 位。
+    支持: add/addi, sub/subi, and, or, xor
+    """
+    if not (1 <= bit2 <= 32):
+        raise ValueError("bit2 必须在 1..32 范围内")
+
+    imm_int = int(imm_hex, 16) & 0xFFFFFFFF
+
+    mask32 = 0xFFFFFFFF
+    mask2  = (1 << bit2) - 1
+    hex_width2 = (bit2 + 3) // 4
+
+    if mode in ("add", "addi","addc", "addic"):
+        imm2 = random.randint(0, mask2)
+        imm1 = (imm_int - imm2) & mask32
+
+    elif mode in ("sub", "subi","subc", "subic"):
+        imm2 = random.randint(0, mask2)
+        imm1 = (imm_int + imm2) & mask32
+        # 因为 (imm1 - imm2) & 0xFFFFFFFF == imm_int
+
+    elif mode == "xor":
+        imm2 = random.randint(0, mask2)
+        imm1 = (imm_int ^ imm2) & mask32
+        # (imm1 ^ imm2) == imm_int
+
+    elif mode == "and":
+        # 可达性检查：imm2 高位为 0 ⇒ 结果高 bit2..31 必为 0
+        if (imm_int & ~mask2) != 0:
+            raise ValueError(f"AND 不可达：imm_int 高于 bit2 的位存在 1（bit2={bit2}）")
+
+        # 令 imm2 至少覆盖 imm_int 的低 bit2 中所有 1 位（可再随机加一些补位）
+        must_have = imm_int & mask2
+        extra_can = (~imm_int) & mask2
+        extra     = random.randint(0, extra_can)  # 只在 imm_int==0 的位上随机加 1
+        imm2 = (must_have | extra) & mask2
+
+        # 构造 imm1，使 (imm1 & imm2) == imm_int
+        # 若 imm2 在某位为 1：只要 imm1 该位为 1，则结果可为 1；若 imm2 在某位为 0，则结果必为 0。
+        # 经典构造：imm1 = imm_int | ~imm2 亦可，但写得更直观：
+        imm1 = (imm_int | (~imm2 & mask32)) & mask32
+
+    elif mode == "or":
+        # 为了使 (imm1 | imm2) == imm_int，要求 imm2 只能在 imm_int 为 1 的低 bit2 位上取 1（不能引入新 1）
+        imm_int_low = imm_int & mask2
+        imm2 = random.randint(0, imm_int_low) & imm_int  # imm2 取 imm_int 低 bit2 的子集
+        # 只要 imm2 是 imm_int 的子集，就可令 imm1 = imm_int（最简单的重构）
+        imm1 = imm_int
+
+        # 另一种等价写法也成立：imm1 = imm_int & ~imm2（但没必要）
+        # imm1 = imm_int & (~imm2 & mask32)
+
+    else:
+        raise ValueError(f"无效模式: {mode}")
+
+    return f"0x{imm1:08X}", f"0x{imm2:0{hex_width2}X}"
+
+def insert_control(num = "0x0001"):
+    #插入一个进位1到GR中
+    Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
+    insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = True,slot3_wait = True,mode = "unsigned")
+    instr = f"movg2c {Rd}"
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    
+def check_control():
+    #检查进位是否被设置
+    nop(1,5)
+
+    Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
+    instr = f"movc2g {Rd}"
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时

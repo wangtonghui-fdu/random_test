@@ -4,7 +4,7 @@ import random
 from tool.tool import generate_imm
 from tool.tool import distribute_reg,insert_data_reg
 from tool.ram import generate_memory_imm
-from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop
+from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 from config.config import RegConfig

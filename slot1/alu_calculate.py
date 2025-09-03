@@ -4,7 +4,7 @@ import random
 from tool.tool import distribute_reg, generate_imm, select_registers 
 from tool.tool import insert_data_reg
 from tool.tool import select_pairs
-from global_state.global_state import nop
+from tool.tool import check_control,insert_control 
 
 from global_state.global_state import GR_NUM, update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers,written_registers
@@ -306,18 +306,3 @@ def generate_mac(mode = "mac16"):
     instr = f"{mode} {Rd} {Rs} {Rt}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
 
-def insert_control(num = "0x0001"):
-    #插入一个进位1到GR中
-    Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
-    insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = True,slot3_wait = True,mode = "unsigned")
-    instr = f"movg2c {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
-    
-def check_control():
-    #检查进位是否被设置
-    nop(1,5)
-
-    Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
-    instr = f"movc2g {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
-    update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时

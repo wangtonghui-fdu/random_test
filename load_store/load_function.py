@@ -65,7 +65,7 @@ def generate_load(bit_width):
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
-    insert_data_reg(Rs,immbase,WAIT_TIMES["load"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    insert_data_reg(Rs,immbase,WAIT_TIMES["load"],slot2_wait=True,slot3_wait=True,use_mov=False)  #将地址基值存入Rs寄存器
     #偏移量
     
     store_data(base_reg=Rs,data_reg=Rd,imm=imm9,bit_width=bit_width)
