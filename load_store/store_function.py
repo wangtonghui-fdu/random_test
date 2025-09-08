@@ -4,10 +4,15 @@ import random
 from tool.tool import generate_imm
 from tool.tool import distribute_reg,insert_data_reg
 from tool.ram import generate_memory_imm
-from global_state.global_state import enqueue_instruction,get_queue_tail_index
+from global_state.global_state import enqueue_instruction,get_queue_tail_index,update_recent_written_registers,update_written_registers
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 from config.config import RegConfig
+from config.config import TestConfig
+
+#测试规模
+TEST_SCALE = not TestConfig.EXPANDED_TEST_SCOPE
+
 # 所有寄存器集合
 
 # 寄存器数量
@@ -53,7 +58,7 @@ def generate_store(bit_width):
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
-    insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
      
     #偏移量
     slot1_tail = get_queue_tail_index(slot1_queue,1)
@@ -69,7 +74,7 @@ def generate_storeu(bit_width):
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
-    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
      
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
@@ -129,8 +134,7 @@ def generate_store_loado(bit_width,mode = "store"):
     insert_data_reg(BAR,immBar,access_number,slot2_wait= True,slot3_wait=True)
     insert_data_reg(MR,immMR,access_number,slot2_wait=True,slot3_wait=True)
     insert_data_reg(OFF,immOFF,access_number,slot2_wait=True,slot3_wait=True)
-    insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
-#      nop(1,1)
+    insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
 
     instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
     slot1_tail = get_queue_tail_index(slot1_queue,1)
@@ -138,11 +142,16 @@ def generate_store_loado(bit_width,mode = "store"):
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
     if mode == "load":
-        insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True)  #将地址基值存入Rs寄存器
+        insert_data_reg(Rs,immbase,access_number,slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
         slot1_tail = get_queue_tail_index(slot1_queue,1)
         slot3_tail = get_queue_tail_index(slot3_queue,3)
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"
         for _ in range(access_number):
             enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+            update_written_registers([Rd], mode="write") #更新已经使用过的寄存器Rd
+            update_recent_written_registers([Rd], ttl=WAIT_TIMES["storeo"],allow_decrease=True)  # 设置倒计时
+
+            update_written_registers([Rs], mode="write") #更新已经使用过的寄存器Rs
+            update_recent_written_registers([Rs], ttl=WAIT_TIMES["storeo"],allow_decrease=True)  # 设置倒计时
 
 

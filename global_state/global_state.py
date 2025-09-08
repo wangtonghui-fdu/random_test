@@ -86,9 +86,6 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     """
     global recent_written_registers
 
-    # 当前写入的寄存器设置为 ttl
-    for reg in reg_list:
-        recent_written_registers[reg] = ttl
 
     # 可选减少 TTL
     if allow_decrease:
@@ -102,6 +99,9 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
         for reg in to_remove:
             del recent_written_registers[reg]
 
+    # 当前写入的寄存器设置为 ttl
+    for reg in reg_list:
+        recent_written_registers[reg] = ttl
 
     
 

@@ -230,6 +230,8 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
          random_instr = random.choice(list(alu_calculate_instr_map.keys()))
          imm_bits = alu_calculate_instr_map[random_instr]
          insert_data_instr(reg, imm,imm_bits, random_instr, wait_times, slot2_wait, slot3_wait)
+         update_written_registers([reg], mode="write") #更新已经使用过的寄存器
+         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
 
 def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,slot3_wait = False):
@@ -255,7 +257,7 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         ) 
         update_written_registers([reg], mode="write") #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
-        insert_data_reg(Rs,imm1,wait_times=1)
+        insert_data_reg(Rs,imm1,wait_times=2)
         instr = f"{instr} {reg} {Rs} {imm2}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
     elif instr in {"add","sub","addc","subc","and","or","xor"}:
@@ -331,6 +333,8 @@ def store_data(data_reg,imm, base_reg = None,bit_width = 32):
 
     slot1_tail = get_queue_tail_index(slot1_queue,1)
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+    update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
+    update_recent_written_registers([Rd], ttl=5,allow_decrease=True)  # 设置倒计时
 
 
 def format_imm(imm, mode="unsigned", width=32, src_width=9):
@@ -400,11 +404,21 @@ def decompose_imm(imm_hex, mode="add", bit2=11):
 
     if mode in ("add", "addi","addc", "addic"):
         imm2 = random.randint(0, mask2)
-        imm1 = (imm_int - imm2) & mask32
+        # 如果 imm2 大于 bit2 位范围的一半（即超出正数范围），则将其视为负数
+        if imm2 > 1 << (bit2 - 1):
+            imm2_num = imm2 - (1 << bit2)
+        else:
+            imm2_num = imm2
+        imm1 = (imm_int - imm2_num) & mask32
 
     elif mode in ("sub", "subi","subc", "subic"):
         imm2 = random.randint(0, mask2)
-        imm1 = (imm_int + imm2) & mask32
+        # 如果 imm2 大于 bit2 位范围的一半（即超出正数范围），则将其视为负数
+        if imm2 >= (1 << (bit2 - 1)):
+            imm2_num = imm2 - (1 << bit2)
+        else:
+            imm2_num = imm2
+        imm1 = (imm_int + imm2_num) & mask32
         # 因为 (imm1 - imm2) & 0xFFFFFFFF == imm_int
 
     elif mode == "xor":
@@ -457,4 +471,5 @@ def check_control():
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     instr = f"movc2g {Rd}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=True,slot3_wait=True,mode="unsigned") #临时指令，在修复ovf之前使用
     update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时

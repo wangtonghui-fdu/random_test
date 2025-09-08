@@ -3,6 +3,14 @@
 定义不同内存区域的起始和结束地址
 """
 BASE_PC = 0x00000414 # 程序计数器初始地址
+class TestConfig:
+    """
+    测试配置类
+    用于存储测试相关的配置参数
+    """
+#      EXPANDED_TEST_SCOPE = False# 是否扩展测试范围
+    EXPANDED_TEST_SCOPE = True# 是否扩展测试范围
+    
 
 class RegConfig:
     """
