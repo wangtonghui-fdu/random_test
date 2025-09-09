@@ -99,7 +99,6 @@ def generate_alu_reg(mode = "add"):
             imm = "0x0000"
         else:
             imm = generate_imm(32,0)
-
         insert_data_reg(reg = Rt,imm = imm,wait_times = 1)
 
 

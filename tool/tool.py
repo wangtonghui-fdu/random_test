@@ -8,6 +8,10 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 from global_state.global_state import nop
 
+from config.config import TestConfig
+# 增强BYPASS_TEST的概率
+BYPASS_TEST = TestConfig.INCREASE_BYPASS_TEST
+
 from config.config import RegConfig
 GR_NUM = RegConfig.GR_NUM
 BAR_NUM = RegConfig.BAR_NUM
@@ -15,7 +19,7 @@ MR_NUM = RegConfig.MR_NUM
 OFF_NUM = RegConfig.OFF_NUM
 
 
-def select_registers(mode, method, reg_type=None, index=None, used_regs=None):
+def select_registers(mode, method, reg_type=None, index=None,used_regs = [key for key in recent_written_registers]):
     """
     随机或指定选择一个寄存器，避免重复使用 used_regs 中的寄存器（仅 RANDOM 模式）。
 
@@ -187,6 +191,7 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     slot2_wait 和 slot3_wait 控制是否等待当前 slot2 和 slot3 的指令队列。
     """
 
+    # 各条指令使用的立即数
     alu_calculate_instr_map = {
         # === 立即数型 ALU ===
         "addi":11,
@@ -227,11 +232,11 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         instr = f"movigh {reg} {high_part}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
     else:
-         random_instr = random.choice(list(alu_calculate_instr_map.keys()))
-         imm_bits = alu_calculate_instr_map[random_instr]
-         insert_data_instr(reg, imm,imm_bits, random_instr, wait_times, slot2_wait, slot3_wait)
-         update_written_registers([reg], mode="write") #更新已经使用过的寄存器
-         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
+        random_instr = random.choice(list(alu_calculate_instr_map.keys()))
+        imm_bits = alu_calculate_instr_map[random_instr]
+        insert_data_instr(reg, imm,imm_bits, random_instr, wait_times, slot2_wait, slot3_wait)
+        update_written_registers([reg], mode="write") #更新已经使用过的寄存器
+        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
 
 def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,slot3_wait = False):
@@ -253,7 +258,7 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
                 method="RANDOM",
                 reg_type="",
                 index=0,
-                used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [reg]
+                used_regs = [key for key in recent_written_registers] + [reg]
         ) 
         update_written_registers([reg], mode="write") #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
@@ -297,6 +302,7 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
                 index=0,
                 used_regs = [key for key, value in recent_written_registers.items() if value > 1]
         )
+
     if reg2_set :
         Rs = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
         if Rs == None:
@@ -317,7 +323,7 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
             reg_type="",
             index=0,
             #避免rs和rd寄存器相同
-            used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
+            used_regs = [key for key in recent_written_registers] + [Rd]
         )
 
     return (Rd,Rs)
@@ -460,7 +466,7 @@ def decompose_imm(imm_hex, mode="add", bit2=11):
 def insert_control(num = "0x0001"):
     #插入一个进位1到GR中
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
-    insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = True,slot3_wait = True,mode = "unsigned")
+    insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned")
     instr = f"movg2c {Rd}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
     
@@ -471,5 +477,5 @@ def check_control():
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     instr = f"movc2g {Rd}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
-    insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=True,slot3_wait=True,mode="unsigned") #临时指令，在修复ovf之前使用
+    insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用
     update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时

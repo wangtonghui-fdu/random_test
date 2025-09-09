@@ -9,7 +9,14 @@ class TestConfig:
     用于存储测试相关的配置参数
     """
 #      EXPANDED_TEST_SCOPE = False# 是否扩展测试范围
-    EXPANDED_TEST_SCOPE = True# 是否扩展测试范围
+    EXPANDED_TEST_SCOPE = True # 是否扩展测试范围
+
+    INCREASE_BYPASS_TEST = True # 是否增强旁路测试
+
+    WEIGHT_MODE = True # 是否启用权重模式
+
+    PACKED_INSTR = True # 开启指令打包
+     
     
 
 class RegConfig:

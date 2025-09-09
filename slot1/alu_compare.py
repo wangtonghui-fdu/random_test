@@ -127,14 +127,14 @@ def generate_compare_imm(mode = "eqi"):
     if mode_random == 0:
         # 随机选择是否拓展
         mode_signed = random.choice(["signed", "unsigned"])
-        insert_data_reg(Rd,imm9,WAIT_TIMES["eqi"],slot2_wait=True,slot3_wait=True,mode=mode_signed)
+        insert_data_reg(Rd,imm9,WAIT_TIMES["eqi"],mode=mode_signed)
     else:
         # 取另一个立即数
         imm9 = generate_imm(9, 0)
 
         # 随机选择是否拓展
         mode_signed = random.choice(["signed", "unsigned"])
-        insert_data_reg(Rd,imm9,WAIT_TIMES["eqi"],slot2_wait=True,slot3_wait=True,mode=mode_signed)
+        insert_data_reg(Rd,imm9,WAIT_TIMES["eqi"],mode=mode_signed)
 
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["eqi"],allow_decrease=True)  # 设置倒计时
@@ -170,19 +170,19 @@ def generate_compare(mode = "eq"):
     if mode_random == 0:
         # 随机选择是否拓展
         mode_signed = random.choice(["signed", "unsigned"])
-        insert_data_reg(Rd,imm9,WAIT_TIMES["eq"],slot2_wait=True,slot3_wait=True,mode=mode_signed)
+        insert_data_reg(Rd,imm9,WAIT_TIMES["eq"],mode=mode_signed)
 
         mode_signed = random.choice(["signed", "unsigned"])
-        insert_data_reg(Rt,imm9,WAIT_TIMES["eq"],slot2_wait=True,slot3_wait=True,mode=mode_signed)
+        insert_data_reg(Rt,imm9,WAIT_TIMES["eq"],mode=mode_signed)
     else:
         # 随机选择是否拓展
         mode_signed = random.choice(["signed", "unsigned"])
-        insert_data_reg(Rd,imm9,WAIT_TIMES["eq"],slot2_wait=True,slot3_wait=True,mode=mode_signed)
+        insert_data_reg(Rd,imm9,WAIT_TIMES["eq"],mode=mode_signed)
 
         # 取另一个立即数
         imm9 = generate_imm(9, 0)
         mode_signed = random.choice(["signed", "unsigned"])
-        insert_data_reg(Rt,imm9,WAIT_TIMES["eq"],slot2_wait=True,slot3_wait=True,mode=mode_signed)
+        insert_data_reg(Rt,imm9,WAIT_TIMES["eq"],mode=mode_signed)
 
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["eqi"],allow_decrease=True)  # 设置倒计时
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器

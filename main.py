@@ -15,6 +15,9 @@ from tool.ram import calc_data_region
 from tool.ram import DATA_BLOCK
 
 from config.config import BASE_PC
+from config.config import TestConfig
+
+PACKED_INSTR = TestConfig.PACKED_INSTR
 
 OUTPUT_DIR = "generate"
 TEMPLATE_FILE = os.path.join("txt", "start.s")
@@ -83,9 +86,9 @@ def main():
         in_nop_sequence = False # 标记是否处于nop序列中
 
         while slot1_queue or slot2_queue or slot3_queue:
-            s1 = ""
-            s2 = ""
-            s3 = ""
+            s1 = "" 
+            s2 = "" 
+            s3 = "" 
 
             s1_head = get_queue_head_index(slot1_queue, 1)
             s2_head = get_queue_head_index(slot2_queue, 2)
@@ -131,9 +134,25 @@ def main():
                         f.write("\n")
                         f.write("#pc = 0x{:08X}\n".format(pc))  # 写入8位十六进制地址
                         total_count = 0
-            f.write(f"{s1}|{s2}|{s3}\n")
+            if PACKED_INSTR:
+                f.write(f"{s1}|{s2}|{s3}\n")
+                write_line += 1
+            else:
+                if s1 != "":
+                    f.write(f"{s1}||\n")
+                    write_line += 1
+                if s2 != "":
+                    f.write(f"|{s2}|\n")
+                    write_line += 1
+                if s3 != "":
+                    f.write(f"||{s3}\n")
+                    write_line += 1
+
+
 #              f.write(f"{s1} {s1_head}|{s2} {s2_head}|{s3} {s3_head}\n") # 调试用,用于查看头索引,跟踪依赖
-            write_line += 1
+    if not PACKED_INSTR:
+        print(f"未开启指令打包\n")
+
     print(f"共{write_line}行超长指令字，写入 {output_path}")
 
 if __name__ == "__main__":

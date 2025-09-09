@@ -1,6 +1,9 @@
 # global_state.py
 
 import random
+from config.config import TestConfig
+# 增强BYPASS_TEST
+BYPASS_TEST = TestConfig.INCREASE_BYPASS_TEST
 
 from config.config import RegConfig
 GR_NUM = RegConfig.GR_NUM
@@ -12,6 +15,7 @@ OFF_NUM = RegConfig.OFF_NUM
 # 全局集合与字典
 written_registers = set()
 recent_written_registers = {}
+recent_written_registers_time = {}
 
 instr_count = 0
 
@@ -33,10 +37,11 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
     mode:
     - "write": 将 reg_list 中未出现在 written_registers 的寄存器添加进去
     - "read":  返回一个不在 recent_written_registers 中，或其值为 1 的特定类型寄存器
+               BYPASS_TEST模式下，优先返回在recent_written_registers里面的寄存器，但是目前有报错风险
 
     reg_type: 指定类型（"GR", "OFF", "BAR", "MR", "ALL"）
     """
-    global written_registers, recent_written_registers
+    global written_registers, recent_written_registers,recent_written_registers_time
 
     # 所有寄存器集合
     GR  = [f"GR{i}" for i in range(GR_NUM)]
@@ -64,10 +69,23 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
         if valid_pool is None:
             raise ValueError("不支持的 reg_type，应为 'GR'、'OFF'、'BAR'、'MR'、'ALL'")
 
-        candidates = [
-            reg for reg in written_registers
-            if reg in valid_pool and (reg not in recent_written_registers or recent_written_registers[reg] == 1)
-        ]
+
+        if not BYPASS_TEST:
+            candidates = [
+                reg for reg in written_registers
+                if reg in valid_pool and (reg not in recent_written_registers or recent_written_registers[reg] <= 1)
+            ]
+        else:
+            candidates = [
+                reg for reg in written_registers
+                if reg in valid_pool and (reg in recent_written_registers_time and recent_written_registers_time[reg] <= 3) and (reg not in recent_written_registers or recent_written_registers[reg] <= 1)
+            ]
+
+            if not candidates:
+                candidates = [
+                    reg for reg in written_registers
+                    if reg in valid_pool
+                ]
 
         if not candidates:
             return None
@@ -84,7 +102,7 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     - 如果 allow_decrease 为 True，则未出现的寄存器 TTL -= 1
     - TTL <= 1 的寄存器将被移除
     """
-    global recent_written_registers
+    global recent_written_registers,recent_written_registers_time
 
 
     # 可选减少 TTL
@@ -93,6 +111,7 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
         for reg in list(recent_written_registers):
             if reg not in reg_list:
                 recent_written_registers[reg] -= 1
+                recent_written_registers_time[reg] += 1
                 if recent_written_registers[reg] <= 1:
                     to_remove.append(reg)
 
@@ -102,6 +121,7 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     # 当前写入的寄存器设置为 ttl
     for reg in reg_list:
         recent_written_registers[reg] = ttl
+        recent_written_registers_time[reg] = 0
 
     
 

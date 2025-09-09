@@ -3,6 +3,10 @@ import random
 
 from load_store.load_function import generate_load,generate_loadu,generate_loadi,generate_loadui
 from load_store.store_function import generate_store,generate_storeu,generate_storei,generate_storeui,generate_store_loado
+from config.config import TestConfig
+
+WEIGHT_MODE = TestConfig.WEIGHT_MODE
+
 
 def handle_slot3_instr(instr_name: str):
     """
@@ -34,9 +38,35 @@ def handle_slot3_instr(instr_name: str):
         "random3": None  # 特殊标记
     }
 
+    store_instr_weight= {
+         "store8": 5,
+         "store16": 4,
+         "store32": 3,
+
+         "storeu8": 5,
+         "storeu16": 4,
+         "storeu32": 3,
+
+         "storeo16": 2,
+         "storeo32": 1,
+
+         "storei8": 5,
+         "storei16": 4,
+         "storei32": 3,
+
+#          "storeui8": generate_storeui8,
+#          "storeui16": generate_storeui16,
+#          "storeui32": generate_storeui32,
+        "random": 0,  # 特殊标记
+        "random3": 0# 特殊标记
+    }
+
     if instr_name == "random" or instr_name == "random3":
+        weight = 1
+        if WEIGHT_MODE:
+            weight = random.randint(1,5)
         # 创建随机选择池（排除 random 自身）
-        choices = [key for key in store_instr_map.keys() if key != "random" and key != "random3"]
+        choices = [key for key in store_instr_weight.keys() if key != "random" and key != "random2" and store_instr_weight[key] >= weight]
         # 随机选择一个指令并执行
         store_instr_map[random.choice(choices)]()
     elif instr_name in store_instr_map:
@@ -73,9 +103,36 @@ def handle_slot2_instr(instr_name: str):
         "random2": None  # 特殊标记
     }
 
+    load_instr_weight  = {
+        "load8": 5,
+        "load16": 4,
+        "load32": 3,
+
+        "loadu8": 5,
+        "loadu16": 4,
+        "loadu32": 3,
+ 
+        "loado16": 2,
+        "loado32": 1,
+
+        "loadi8": 5,
+        "loadi16": 4,
+        "loadi32": 3,
+
+#          "loadui8": generate_loadui8,
+#          "loadui16": generate_loadui16,
+#          "loadui32": generate_loadui32,
+        "random": 0,  # 特殊标记
+        "random2": 0# 特殊标记
+    }
+
+
     if instr_name == "random" or instr_name == "random2":
+        weight = 1
+        if WEIGHT_MODE:
+            weight = random.randint(1,5)
         # 创建随机选择池（排除 random 自身）
-        choices = [key for key in load_instr_map.keys() if key != "random" and key != "random2"]
+        choices = [key for key in load_instr_weight.keys() if key != "random" and key != "random2" and load_instr_weight[key] >= weight]
         # 随机选择一个指令并执行
         load_instr_map[random.choice(choices)]()
     elif instr_name in load_instr_map:

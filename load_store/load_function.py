@@ -99,8 +99,10 @@ def generate_loadu(bit_width):
         index=0,
         used_regs = [key for key, value in recent_written_registers.items() if value > 1]
     )
+
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["loadu"],allow_decrease=True)  # 设置倒计时
+
     instr = f"loadu{bit_width} {Rd} {Rs} {imm9}"
     slot1_tail = get_queue_tail_index(slot1_queue,1)
     slot3_tail = get_queue_tail_index(slot3_queue,3)
@@ -147,6 +149,7 @@ def generate_loadui(bit_width):
     )
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["loadui"],allow_decrease=True)  # 设置倒计时
+
     instr = f"loadui{bit_width} {Rd} {imm15}"
     slot3_tail = get_queue_tail_index(slot3_queue,3)
     enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
