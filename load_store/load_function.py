@@ -1,7 +1,6 @@
-import random
 
 
-from tool.tool import generate_imm, select_registers 
+from tool.tool import select_registers 
 from tool.tool import distribute_reg,store_data,insert_data_reg
 from tool.ram import generate_memory_imm
 from global_state.global_state import update_written_registers, update_recent_written_registers

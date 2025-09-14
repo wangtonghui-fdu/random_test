@@ -2,7 +2,7 @@
 内存地址配置文件
 定义不同内存区域的起始和结束地址
 """
-BASE_PC = 0x00000414 # 程序计数器初始地址
+BASE_PC = 0x00000418 # 程序计数器初始地址
 class TestConfig:
     """
     测试配置类
@@ -16,6 +16,52 @@ class TestConfig:
     WEIGHT_MODE = True # 是否启用权重模式
 
     PACKED_INSTR = True # 开启指令打包
+
+    TEST_JMP_CALL = True 
+#      TEST_JMP_CALL = False 
+
+class JmpConfig:
+    HIGH_ADDR = "_HIGH_ADDR"
+    LOW_ADDR = "_LOW_ADDR"
+
+    # ======================
+    # 全局宏定义
+    # ======================
+
+    # 函数名称列表（可在此处修改）
+
+    START_PART = "initial"
+    FINISH_PART = "finish"
+    MAIN_PART = "main"
+    FUNCTION_PART = "function"
+
+#      FUNCTION = ["ALU", "MEM", "IO", "BRANCH", "LOAD_STORE"]
+    FUNCTION = ["alu", "mem", "io", "branch", "load_store"]
+    FUNCTION_NAMES = [f"function_{name}" for name in FUNCTION]
+
+    # 内存布局顺序（可在此处修改）
+    # 选项: START_PART,FUNCTION_PART,MAIN_PART,FINISH_END
+    MEMORY_LAYOUT_ORDER = [START_PART,FUNCTION_PART,MAIN_PART,FINISH_PART]
+    
+    # 全局指令映射
+    instruction_map = {}
+
+    # 比例常量（可在此处修改）
+    START_MIN_PERCENT = 0.03
+    START_MAX_PERCENT = 0.05
+    FINISH_MIN_PERCENT = 0.03
+    FINISH_MAX_PERCENT = 0.05
+    MAIN_MIN_PERCENT = 0.4
+    FUNCTION_MIN_PERCENT = 0.05  # 每个函数最小占用比例
+    FUNCTION_MAX_PERCENT = 0.1    # 每个函数最大占用比例
+    FUNCTION_TOTAL_MAX_PERCENT = 0.6
+
+    FUNCTION_RUN_TIMES = 10 
+
+    # 开始调试
+    JMP_DEBUG = True
+
+
      
     
 

@@ -225,7 +225,7 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
 
         update_written_registers([reg], mode="write") #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
-
+ 
         instr = f"movigl {reg} {low_part}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue,slot=1),slot2_tail,slot3_tail])
     

@@ -125,7 +125,7 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
 
     
 
-def enqueue_instruction(slot_queue, inst_str, dep_list):
+def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True):
     """
     将指令压入指定的槽队列中。
 
@@ -144,7 +144,8 @@ def enqueue_instruction(slot_queue, inst_str, dep_list):
         raise ValueError("依赖列表 dep_list 必须有三个元素，对应 slot1、slot2、slot3")
     
     global instr_count
-    instr_count += 1
+    if is_instr:
+        instr_count += 1
     slot_queue.append({
         "inst": inst_str,
         "dep": dep_list

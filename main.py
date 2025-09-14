@@ -6,21 +6,31 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from slot1.slot1 import handle_slot1_instr
 from load_store.load_store import handle_slot2_instr
 from load_store.load_store import handle_slot3_instr
+from jmp.devide import devide_instr
+from jmp.jmp import check_jmp,START_SIGN,HIGH_ADDR,LOW_ADDR
 
 # 队列
 from global_state.global_state import slot1_queue, slot2_queue, slot3_queue
 from global_state.global_state import get_queue_head_index,return_instr_count
 
+from tool.tool import format_imm
 from tool.ram import calc_data_region
 from tool.ram import DATA_BLOCK
 
 from config.config import BASE_PC
-from config.config import TestConfig
+from config.config import TestConfig,JmpConfig
 
 PACKED_INSTR = TestConfig.PACKED_INSTR
+TEST_JMP_CALL = TestConfig.TEST_JMP_CALL
+
+#划分时调用的函数的名字
+FUNCTION_NAMES = JmpConfig.FUNCTION_NAMES
+START_PART = JmpConfig.START_PART
+FINISH_PART = JmpConfig.FINISH_PART
 
 OUTPUT_DIR = "generate"
 TEMPLATE_FILE = os.path.join("txt", "start.s")
+TEMPLATE_FILE_JMP = os.path.join("txt", "start_jmp.s")
 
 
 def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
@@ -57,14 +67,29 @@ def main():
     except ValueError:
         print("错误：数量必须是整数")
         sys.exit(1)
+    if TEST_JMP_CALL:
+         devide_instr(count)
 
     # === 生成每一轮指令，并写入队列 ===
     instr_count = 0  # 重置指令计数器
     while instr_count < count:
+        # 每一个地方都要检查是否触发控制流
+        if check_jmp(instr_count,TEST_JMP_CALL):
+            continue
         handle_slot1_instr(output_name)
+        instr_count = return_instr_count()  # 获取当前指令数量
+
+        if check_jmp(instr_count,TEST_JMP_CALL):
+            continue
         handle_slot2_instr(output_name)
+        instr_count = return_instr_count()  # 获取当前指令数量
+
+        if check_jmp(instr_count,TEST_JMP_CALL):
+            continue
         handle_slot3_instr(output_name)
         instr_count = return_instr_count()  # 获取当前指令数量
+
+
 
     print(f"已生成 {instr_count} 条指令")
 
@@ -74,10 +99,16 @@ def main():
 
     with open(output_path, "w") as f:
         # 写入模板内容
-        if os.path.exists(TEMPLATE_FILE):
-            with open(TEMPLATE_FILE, "r") as start_file:
-                f.write(start_file.read())
-                f.write("\n\n")
+        if not TEST_JMP_CALL:
+            if os.path.exists(TEMPLATE_FILE):
+                with open(TEMPLATE_FILE, "r") as start_file:
+                    f.write(start_file.read())
+                    f.write("\n\n")
+        elif TEST_JMP_CALL:
+            if os.path.exists(TEMPLATE_FILE_JMP):
+                with open(TEMPLATE_FILE_JMP, "r") as start_file:
+                    f.write(start_file.read())
+                    f.write("\n\n")
 
         global slot1_count, slot2_count, slot3_count
         write_line = 0        # 超长指令字行计数器
@@ -96,8 +127,30 @@ def main():
 
             if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
                 entry = slot1_queue.pop(0)
-                command_num += 1
                 s1 = entry["inst"]
+                if s1 in START_SIGN:
+                    f.write(f"\n{s1}:\n")
+                    total_count = 0
+                    continue
+                elif s1.endswith(HIGH_ADDR) or s1.endswith(LOW_ADDR):
+                    function = s1.split()[2]
+                    mov = s1.split()[0]
+                    Rd = s1.split()[1]
+                    command_num += 1
+                    if s1.endswith(HIGH_ADDR):
+                        function = function.replace(HIGH_ADDR,"")
+                        addr = START_SIGN[function]
+                        addr = format_imm(imm=addr,src_width=32)
+                        high_bits = addr[:4] 
+                        s1 = f"{mov} {Rd} 0x{high_bits}"
+                    else:
+                        function = function.replace(LOW_ADDR,"")
+                        addr = START_SIGN[function]
+                        addr = format_imm(imm=addr,src_width=32)
+                        low_bits = addr[4:] 
+                        s1 = f"{mov} {Rd} 0x{low_bits}"
+                else:
+                    command_num += 1
 
             if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
                 entry = slot2_queue.pop(0)
@@ -157,3 +210,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+

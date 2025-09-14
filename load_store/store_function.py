@@ -52,6 +52,8 @@ LOW_ZERO = {
     32 : 2,
 }
 
+WAIT_INSTR = False #设置插入等待
+
 #核心store代码
 def generate_store(bit_width):
     Rd,Rs = distribute_reg()
@@ -59,13 +61,11 @@ def generate_store(bit_width):
     #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
-    immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
-    insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
-     
     #偏移量
-    slot1_tail = 0
-    if low_zero != 0:
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
+    immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
+    insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
+     
+    slot1_tail = get_queue_tail_index(slot1_queue,1)
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
@@ -78,13 +78,12 @@ def generate_storeu(bit_width):
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
-    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
+    insert_data_reg(Rs,immbase,WAIT_TIMES["storeu"],slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
      
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
-    slot1_tail = 0
-    if low_zero != 0:
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
+
+    slot1_tail = get_queue_tail_index(slot1_queue,1)
 
     instr = f"storeu{bit_width} {Rd} {Rs} {imm9}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
@@ -121,7 +120,7 @@ def generate_store_loado(bit_width,mode = "store"):
     while int(immOFF,16)== 0:  #确保偏移量不为0
         immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
 
-    access_number = random.randint(10, 20)
+    access_number = random.randint(3, 20)
     wait_times = access_number * 3
     numMR = access_number * int(immOFF,16)
     immMR = hex(numMR)
@@ -143,18 +142,15 @@ def generate_store_loado(bit_width,mode = "store"):
     OFF = f"OFF{register_number}" 
     MR = f"MR{register_number}" 
 
-    WAIT_INSTR = False #设置插入等待
-    insert_data_reg(Rs,immbase,access_number,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
-    insert_data_reg(BAR,immBar,access_number,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
-    insert_data_reg(MR,immMR,access_number,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
-    insert_data_reg(OFF,immOFF,access_number,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
+    insert_data_reg(Rs,immbase,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
+    insert_data_reg(BAR,immBar,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
+    insert_data_reg(MR,immMR,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
+    insert_data_reg(OFF,immOFF,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
 
     for _ in range(access_number):
         Rd,_ = distribute_reg()
         instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
-        slot1_tail = 0
-        if low_zero != 0:
-            slot1_tail = get_queue_tail_index(slot1_queue,1)
+        slot1_tail = get_queue_tail_index(slot1_queue,1)
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
 
         #更新写回的寄存器，防止storeo运行时有其他指令修改地址
@@ -173,11 +169,9 @@ def generate_store_loado(bit_width,mode = "store"):
     if mode == "load":
         Rd,Rs = distribute_reg(reg1_set=False) #loado指令使用新的寄存器
         insert_data_reg(Rs,immbase,access_number,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
-        slot1_tail = 0
-        slot3_tail = 0
-        if low_zero != 0:
-            slot1_tail = get_queue_tail_index(slot1_queue,1)
-            slot3_tail = get_queue_tail_index(slot3_queue,3)
+
+        slot1_tail = get_queue_tail_index(slot1_queue,1)
+        slot3_tail = get_queue_tail_index(slot3_queue,3)
 
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"
         for _ in range(access_number):
