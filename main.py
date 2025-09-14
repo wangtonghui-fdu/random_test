@@ -22,6 +22,7 @@ from config.config import TestConfig,JmpConfig
 
 PACKED_INSTR = TestConfig.PACKED_INSTR
 TEST_JMP_CALL = TestConfig.TEST_JMP_CALL
+TEST_CLA = TestConfig.TEST_CLA
 
 #划分时调用的函数的名字
 FUNCTION_NAMES = JmpConfig.FUNCTION_NAMES
@@ -91,7 +92,10 @@ def main():
 
 
 
-    print(f"已生成 {instr_count} 条指令")
+    print(f"\n已生成 {instr_count} 条指令")
+    if TEST_CLA:
+        print(f"\n测试CLA,部分指令不参与测试")
+         
 
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -148,6 +152,7 @@ def main():
                         addr = START_SIGN[function]
                         addr = format_imm(imm=addr,src_width=32)
                         low_bits = addr[4:] 
+                        f.write(f"\n# call {function}\n")
                         s1 = f"{mov} {Rd} 0x{low_bits}"
                 else:
                     command_num += 1

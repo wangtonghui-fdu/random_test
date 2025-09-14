@@ -8,7 +8,12 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
 from jmp.devide import check_and_mark_point
-from config.config import JmpConfig,BASE_PC
+from config.config import JmpConfig,BASE_PC,TestConfig,ClaConfig
+
+TEST_CLA = TestConfig.TEST_CLA
+CLA_NOT_SUPPORT_JMP = ClaConfig.CAL_NOT_SUPPORT_JMP
+CLA_NOT_SUPPORT_CALL = ClaConfig.CAL_NOT_SUPPORT_CALL
+CLA_NOT_SUPPORT_RET = ClaConfig.CAL_NOT_SUPPORT_RET
 
 # ======================
 # 全局宏定义
@@ -71,7 +76,10 @@ def handle_jmp_instr(function_name: str,pc):
         if JMP_DEBUG:
             print("处理 {START_END}")
         # 使用 jmp_instr_map
-        choices = [key for key in jmp_instr_map.keys() ]
+        if not TEST_CLA:
+            choices = [key for key in jmp_instr_map.keys() ]
+        else:
+            choices = [key for key in jmp_instr_map.keys() if key not in CLA_NOT_SUPPORT_JMP]
         # 随机选择一个指令并执行
         jmp_instr_map[random.choice(choices)](MAIN_PART)
 
@@ -84,7 +92,10 @@ def handle_jmp_instr(function_name: str,pc):
         print(f"处理结束部分: {part_name}")
 
         # 使用 ret_instr_map
-        choices = [key for key in ret_instr_map.keys() ]
+        if not TEST_CLA:
+            choices = [key for key in ret_instr_map.keys() ]
+        else:
+            choices = [key for key in ret_instr_map.keys() if key not in CLA_NOT_SUPPORT_RET]
         # 随机选择一个指令并执行
         ret_instr_map[random.choice(choices)]()
     
@@ -107,7 +118,10 @@ def handle_jmp_instr(function_name: str,pc):
         if JMP_DEBUG:
             print(f"处理调用: {call_name}")
         # 使用 call_instr_map
-        choices = [key for key in call_instr_map.keys() ]
+        if not TEST_CLA:
+            choices = [key for key in call_instr_map.keys() ]
+        else:
+            choices = [key for key in call_instr_map.keys() if key not in CLA_NOT_SUPPORT_CALL]
         # 随机选择一个指令并执行
         call_instr_map[random.choice(choices)](call_name)
     

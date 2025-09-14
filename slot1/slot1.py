@@ -3,6 +3,14 @@ import random
 from slot1.mov import *
 from slot1.alu_compare import *
 from slot1.alu_calculate import *
+from config.config import TestConfig,ClaConfig
+
+TEST_CLA = TestConfig.TEST_CLA
+CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
+CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
+
+CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
+
 
 def handle_slot1_instr(instr_name: str):
     """
@@ -122,7 +130,11 @@ def handle_slot1_instr(instr_name: str):
 
     if instr_name == "random" or instr_name == "random1":
         # 创建随机选择池（排除 random 自身）
-        choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1"]
+        if not TEST_CLA:
+            choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1"]
+        else:
+            choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and key not in CLA_NOT_SUPPORT_SLOT1]
+
         # 随机选择一个指令并执行
         slot1_instr_map[random.choice(choices)]()
     elif instr_name in mov_instr_map:

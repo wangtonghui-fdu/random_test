@@ -17,7 +17,7 @@ class TestConfig:
 
     PACKED_INSTR = True # 开启指令打包
 
-    TEST_JMP_CALL = True 
+    TEST_JMP_CALL = True # 开始控制流测试
 #      TEST_JMP_CALL = False 
 
 class JmpConfig:
@@ -61,9 +61,46 @@ class JmpConfig:
     # 开始调试
     JMP_DEBUG = True
 
+class ClaConfig:
+     CAL_NOT_SUPPORT_JMP = [
+        "sjmp",
+        "sjc",
+        "sjnc",
+     ] 
 
-     
+     CAL_NOT_SUPPORT_CALL = [
+        "scall",
+        "scallr",
+     ]
+
+     CAL_NOT_SUPPORT_RET = [
+        "sret",
+     ]
+              
+     CAL_NOT_SUPPORT_MOV = [
+        "moviglz",
+        "moviglx",
+     ]
     
+     CAL_NOT_SUPPORT_LOAD = [
+        "loadi8",
+        "loadi16",
+        "loadi32",
+     ]
+
+     CAL_NOT_SUPPORT_STORE = [
+        "storei8",
+        "storei16",
+        "storei32",
+     ]
+
+     CAL_NOT_SUPPORT_ALU = [
+        "neg64",
+        "sat64",
+        "sra64",
+        "sl64",
+        "srl64",
+     ]
 
 class RegConfig:
     """

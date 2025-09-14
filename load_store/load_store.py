@@ -3,9 +3,12 @@ import random
 
 from load_store.load_function import generate_load,generate_loadu,generate_loadi,generate_loadui
 from load_store.store_function import generate_store,generate_storeu,generate_storei,generate_storeui,generate_store_loado
-from config.config import TestConfig
+from config.config import TestConfig,ClaConfig
 
 WEIGHT_MODE = TestConfig.WEIGHT_MODE
+TEST_CLA = TestConfig.TEST_CLA
+CLA_NOT_SUPPORT_LOAD = ClaConfig.CAL_NOT_SUPPORT_LOAD 
+CLA_NOT_SUPPORT_STORE = ClaConfig.CAL_NOT_SUPPORT_STORE
 
 
 def handle_slot3_instr(instr_name: str):
@@ -66,7 +69,11 @@ def handle_slot3_instr(instr_name: str):
         if WEIGHT_MODE:
             weight = random.randint(1,5)
         # 创建随机选择池（排除 random 自身）
-        choices = [key for key in store_instr_weight.keys() if key != "random" and key != "random2" and store_instr_weight[key] >= weight]
+        if not TEST_CLA:
+            choices = [key for key in store_instr_weight.keys() if key != "random" and key != "random2" and store_instr_weight[key] >= weight]
+        else:
+            choices = [key for key in store_instr_weight.keys() if key != "random" and key != "random2" and store_instr_weight[key] >= weight and key not in CLA_NOT_SUPPORT_STORE]
+             
         # 随机选择一个指令并执行
         store_instr_map[random.choice(choices)]()
     elif instr_name in store_instr_map:
@@ -132,7 +139,10 @@ def handle_slot2_instr(instr_name: str):
         if WEIGHT_MODE:
             weight = random.randint(1,5)
         # 创建随机选择池（排除 random 自身）
-        choices = [key for key in load_instr_weight.keys() if key != "random" and key != "random2" and load_instr_weight[key] >= weight]
+        if not TEST_CLA:
+            choices = [key for key in load_instr_weight.keys() if key != "random" and key != "random2" and load_instr_weight[key] >= weight]
+        else:
+            choices = [key for key in load_instr_weight.keys() if key != "random" and key != "random2" and load_instr_weight[key] >= weight and key not in CLA_NOT_SUPPORT_LOAD]
         # 随机选择一个指令并执行
         load_instr_map[random.choice(choices)]()
     elif instr_name in load_instr_map:
