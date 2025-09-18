@@ -6,26 +6,12 @@ from tool.tool import insert_data_reg
 from tool.tool import select_pairs
 from tool.tool import check_control,insert_control 
 
-from global_state.global_state import GR_NUM, update_written_registers, update_recent_written_registers
+from global_state.global_state import update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers,written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue
-from config.config import RegConfig
 from slot1.mov import generate_movigh
-
-# 寄存器数量
-GR_NUM = RegConfig.GR_NUM
-OFF_NUM = RegConfig.OFF_NUM
-BAR_NUM = RegConfig.BAR_NUM
-MR_NUM = RegConfig.MR_NUM
-
-# 所有寄存器集合
-GR  = [f"GR{i}" for i in range(GR_NUM)]
-OFF = [f"OFF{i}" for i in range(OFF_NUM)]
-BAR = [f"BAR{i}" for i in range(BAR_NUM)]
-MR  = [f"MR{i}" for i in range(MR_NUM)]
-# Define macro parameters for each function's waiting time
 
 WAIT_TIMES = {
     "add": 1,  
@@ -33,58 +19,57 @@ WAIT_TIMES = {
 }
 
 
-def generate_add():
-    generate_alu_reg(mode = "add")
+def generate_add(cla_test = False):
+    generate_alu_reg(mode = "add", cla_test=cla_test)
 
-def generate_addc():
-    generate_alu_reg(mode = "addc")
+def generate_addc(cla_test = False):
+    generate_alu_reg(mode = "addc", cla_test=cla_test)
 
-def generate_sub():
-    generate_alu_reg(mode = "sub")
+def generate_sub(cla_test = False):
+    generate_alu_reg(mode = "sub", cla_test=cla_test)
 
-def generate_subc():
-    generate_alu_reg(mode = "subc")
+def generate_subc(cla_test = False):
+    generate_alu_reg(mode = "subc", cla_test=cla_test)
 
-def generate_mul32():
-    generate_alu_reg(mode = "mul32")
+def generate_mul32(cla_test = False):
+    generate_alu_reg(mode = "mul32", cla_test=cla_test)
 
-def generate_mulu32():
-    generate_alu_reg(mode = "mulu32")
+def generate_mulu32(cla_test = False):
+    generate_alu_reg(mode = "mulu32", cla_test=cla_test)
 
-def generate_mul64():
-    generate_alu_reg(mode = "mul64")
+def generate_mul64(cla_test = False):
+    generate_alu_reg(mode = "mul64", cla_test=cla_test)
 
-def generate_mulu64():
-    generate_alu_reg(mode = "mulu64")
+def generate_mulu64(cla_test = False):
+    generate_alu_reg(mode = "mulu64", cla_test=cla_test)
 
-def generate_and():
-    generate_alu_reg(mode = "and")
+def generate_and(cla_test = False):
+    generate_alu_reg(mode = "and", cla_test=cla_test)
 
-def generate_or():
-    generate_alu_reg(mode = "or")
+def generate_or(cla_test = False):
+    generate_alu_reg(mode = "or", cla_test=cla_test)
 
-def generate_xor():
-    generate_alu_reg(mode = "xor")
+def generate_xor(cla_test = False):
+    generate_alu_reg(mode = "xor", cla_test=cla_test)
 
-def generate_max():
-    generate_alu_reg(mode = "max")
+def generate_max(cla_test = False):
+    generate_alu_reg(mode = "max", cla_test=cla_test)
 
-def generate_min():
-    generate_alu_reg(mode = "min")
+def generate_min(cla_test = False):
+    generate_alu_reg(mode = "min", cla_test=cla_test)
 
-def generate_sra64():
-    generate_alu_reg(mode = "sra")
+def generate_sra64(cla_test = False):
+    generate_alu_reg(mode = "sra", cla_test=cla_test)
 
-def generate_sl64():
-    generate_alu_reg(mode = "sl")
+def generate_sl64(cla_test = False):
+    generate_alu_reg(mode = "sl", cla_test=cla_test)
 
-def generate_srl64():
-    generate_alu_reg(mode = "srl")
-
+def generate_srl64(cla_test = False):
+    generate_alu_reg(mode = "srl", cla_test=cla_test)
 
 
 #reg是三个寄存器的指令
-def generate_alu_reg(mode = "add"):
+def generate_alu_reg(mode = "add",cla_test = False):
     if mode not in ["sra","sl","srl"]:
         Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
@@ -111,32 +96,31 @@ def generate_alu_reg(mode = "add"):
     instr = f"{mode} {Rd} {Rs} {Rt}" 
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     # 检查进位是否被设置
     if mode in ["addc","add","subc","sub","sra","sl","srl"]:
         check_control()
+def generate_not(cla_test = False):
+    generate_alu_reg_2(mode = "not", cla_test=cla_test)
 
-def generate_not():
-    generate_alu_reg_2(mode = "not")
+def generate_abs(cla_test = False):
+    generate_alu_reg_2(mode = "abs", cla_test=cla_test)
 
-def generate_abs():
-    generate_alu_reg_2(mode = "abs")
+def generate_cbw(cla_test = False):
+    generate_alu_reg_2(mode = "cbw", cla_test=cla_test)
 
-def generate_cbw():
-    generate_alu_reg_2(mode = "cbw")
+def generate_chw(cla_test = False):
+    generate_alu_reg_2(mode = "chw", cla_test=cla_test)
 
-def generate_chw():
-    generate_alu_reg_2(mode = "chw")
+def generate_neg64(cla_test = False):
+    generate_alu_reg_2(mode = "neg64", cla_test=cla_test)
 
-def generate_neg64():
-    generate_alu_reg_2(mode = "neg64")
-
-def generate_sat64():
-    generate_alu_reg_2(mode = "sat64")
+def generate_sat64(cla_test = False):
+    generate_alu_reg_2(mode = "sat64", cla_test=cla_test)
 
 # 使用两个寄存器的指令
-def generate_alu_reg_2(mode = "not"):
+def generate_alu_reg_2(mode = "not",cla_test = False):
     if mode in ["not","abs","cbw","chw","neg"]:
         Rs = distribute_reg(reg1_set=True,reg1_bits=32)[0]
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
@@ -159,28 +143,28 @@ def generate_alu_reg_2(mode = "not"):
     instr = f"{mode} {Rd} {Rs}" 
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["not"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
-def generate_test():
+def generate_test(cla_test = False):
     Rs,Rt = distribute_reg(reg1_set=True,reg1_bits=32,reg2_set=True,reg2_bits=5)
     instr = f"test {Rs} {Rt}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
     check_control()
 
-def generate_testi():
+def generate_testi(cla_test = False):
     Rs = distribute_reg(reg1_set=True,reg1_bits=32)[0]
     imm5 = generate_imm(5,0)
     instr = f"testi {Rs} {imm5}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
     check_control()
 
-def generate_bclr():
+def generate_bclr(cla_test = False):
     Rs = distribute_reg(reg1_set=True,reg1_bits=32)[0]
     imm5 = generate_imm(5,0)
     instr = f"bclr {Rs} {imm5}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
-def generate_select():
+def generate_select(cla_test = False):
     Rs,Rt = distribute_reg(reg1_set=True,reg1_bits=32,reg2_set=True,reg2_bits=32)
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     random_check_control = random.randint(0,1)
@@ -190,9 +174,9 @@ def generate_select():
     instr = f"select {Rd} {Rs} {Rt}"
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
     
-def generate_setc():
+def generate_setc(cla_test = False):
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     instr = f"setc {Rd}"
     random_check_control = random.randint(0,1)
@@ -200,18 +184,18 @@ def generate_setc():
         insert_control("0x0010")
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
-def generate_bfext():
-    generate_bf(mode = "bfext")
+def generate_bfext(cla_test = False):
+    generate_bf(mode = "bfext", cla_test=cla_test)
 
-def generate_bfextu():
-    generate_bf(mode = "bfextu")
+def generate_bfextu(cla_test = False):
+    generate_bf(mode = "bfextu", cla_test=cla_test)
 
-def generate_bfst():
-    generate_bf(mode = "bfst")
+def generate_bfst(cla_test = False):
+    generate_bf(mode = "bfst", cla_test=cla_test)
 
-def generate_bf(mode = "bfext"):
+def generate_bf(mode = "bfext",cla_test = False):
     Rs = distribute_reg(reg1_set=True,reg1_bits=32)[0]
     imm1 = generate_imm(5,0)
     imm2 = generate_imm(5,0,min=1)
@@ -221,32 +205,31 @@ def generate_bf(mode = "bfext"):
 
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
-def generate_addi(): 
-    generate_alu_imm(mode = "addi") 
+def generate_addi(cla_test = False): 
+    generate_alu_imm(mode = "addi", cla_test=cla_test) 
 
-def generate_addic(): 
-    generate_alu_imm(mode = "addic") 
+def generate_addic(cla_test = False): 
+    generate_alu_imm(mode = "addic", cla_test=cla_test) 
 
-def generate_subi():
-    generate_alu_imm(mode = "subi")
+def generate_subi(cla_test = False):
+    generate_alu_imm(mode = "subi", cla_test=cla_test)
 
-def generate_subic():
-    generate_alu_imm(mode = "subic")
+def generate_subic(cla_test = False):
+    generate_alu_imm(mode = "subic", cla_test=cla_test)
 
-def generate_sli():
-    generate_alu_imm(mode = "sli")
+def generate_sli(cla_test = False):
+    generate_alu_imm(mode = "sli", cla_test=cla_test)
 
-def generate_srli():
-    generate_alu_imm(mode = "srli")
+def generate_srli(cla_test = False):
+    generate_alu_imm(mode = "srli", cla_test=cla_test)
 
-def generate_srai():
-    generate_alu_imm(mode = "srai")
-   
+def generate_srai(cla_test = False):
+    generate_alu_imm(mode = "srai", cla_test=cla_test)
 
 #imm是两个寄存器加一个操作数的指令
-def generate_alu_imm(mode = "addi"): 
+def generate_alu_imm(mode = "addi",cla_test = False): 
     #正常接收这个函数是Rd赋值，但是这里我们需要一个赋值过的Rs寄存器
     Rs,Rd = distribute_reg()
     imm11 = generate_imm(11,0)
@@ -268,30 +251,29 @@ def generate_alu_imm(mode = "addi"):
 
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     # 检查进位是否被设置
     check_control()
+def generate_mac16(cla_test = False):
+    generate_mac(mode = "mac16", cla_test=cla_test)
 
-def generate_mac16():
-    generate_mac(mode = "mac16")
+def generate_macu16(cla_test = False):
+    generate_mac(mode = "macu16", cla_test=cla_test)
 
-def generate_macu16():
-    generate_mac(mode = "macu16")
+def generate_mac32(cla_test = False):
+    generate_mac(mode = "mac32", cla_test=cla_test)
 
-def generate_mac32():
-    generate_mac(mode = "mac32")
+def generate_macu32(cla_test = False):
+    generate_mac(mode = "macu32", cla_test=cla_test)
 
-def generate_macu32():
-    generate_mac(mode = "macu32")
+def generate_mac64(cla_test = False):
+    generate_mac(mode = "mac64", cla_test=cla_test)
 
-def generate_mac64():
-    generate_mac(mode = "mac64")
+def generate_macu64(cla_test = False):
+    generate_mac(mode = "macu64", cla_test=cla_test)
 
-def generate_macu64():
-    generate_mac(mode = "macu64")
-
-def generate_mac(mode = "mac16"):
+def generate_mac(mode = "mac16",cla_test = False):
     Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
     if mode == "mac16" or mode == "macu16":
         # 这里要求Rd有值，所以设置为read
@@ -303,5 +285,5 @@ def generate_mac(mode = "mac16"):
             Rd= update_written_registers([],"read","GR")  # 读取一个通用寄存器
 
     instr = f"{mode} {Rd} {Rs} {Rt}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test = cla_test)
 

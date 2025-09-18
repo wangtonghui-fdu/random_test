@@ -20,7 +20,12 @@ class TestConfig:
     TEST_JMP_CALL = True # 开始控制流测试
 #      TEST_JMP_CALL = False 
 
+    TEST_CLA = True # CLA测试
+#      TEST_CLA = False # CLA测试
+
 class JmpConfig:
+    FUNCTION_RUN_TIMES = 1
+
     HIGH_ADDR = "_HIGH_ADDR"
     LOW_ADDR = "_LOW_ADDR"
 
@@ -32,7 +37,7 @@ class JmpConfig:
 
     START_PART = "initial"
     FINISH_PART = "finish"
-    MAIN_PART = "main"
+    MAIN_PART = "first"
     FUNCTION_PART = "function"
 
 #      FUNCTION = ["ALU", "MEM", "IO", "BRANCH", "LOAD_STORE"]
@@ -56,7 +61,6 @@ class JmpConfig:
     FUNCTION_MAX_PERCENT = 0.1    # 每个函数最大占用比例
     FUNCTION_TOTAL_MAX_PERCENT = 0.6
 
-    FUNCTION_RUN_TIMES = 10 
 
     # 开始调试
     JMP_DEBUG = True
@@ -98,8 +102,36 @@ class ClaConfig:
         "neg64",
         "sat64",
         "sra64",
+        "srai",
         "sl64",
+        "sli",
         "srl64",
+        "srli",
+
+        "select",
+        "setc",
+
+        "subic",
+        "subi",
+
+        "gtiu",
+        "ltiu",
+        "geiu",
+        "leiu",
+        "eqiu",
+        "neqiu",
+
+        "mac16",
+        "mac32",
+        "mac64",
+        "macu",
+        "macu16",
+        "macu32",
+        "macu64",
+     ]
+
+     CAL_NOT_SUPPORT_FPU = [
+        "none",
      ]
 
 class RegConfig:

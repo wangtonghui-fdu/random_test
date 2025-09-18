@@ -6,8 +6,22 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from slot1.slot1 import handle_slot1_instr
 from load_store.load_store import handle_slot2_instr
 from load_store.load_store import handle_slot3_instr
+from fpu.fpu import handle_fpu_instr 
 from jmp.devide import devide_instr
 from jmp.jmp import check_jmp,START_SIGN,HIGH_ADDR,LOW_ADDR
+from slot1.slot1 import alu_calculate_instr_map,alu_compare_instr_map,mov_instr_map
+from config.config import ClaConfig
+
+CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
+CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
+
+CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
+
+
+slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **alu_calculate_instr_map}
+cla_instr_map = [key for key in slot1_instr_map if key not in CLA_NOT_SUPPORT_SLOT1]
+
+
 
 # 队列
 from global_state.global_state import slot1_queue, slot2_queue, slot3_queue
@@ -90,6 +104,14 @@ def main():
         handle_slot3_instr(output_name)
         instr_count = return_instr_count()  # 获取当前指令数量
 
+        if check_jmp(instr_count,TEST_JMP_CALL):
+            continue
+        handle_fpu_instr(output_name)
+        instr_count = return_instr_count()  # 获取当前指令数量
+
+
+        
+
 
 
     print(f"\n已生成 {instr_count} 条指令")
@@ -102,6 +124,7 @@ def main():
     output_path = os.path.join(OUTPUT_DIR, f"{output_name}.s")
 
     with open(output_path, "w") as f:
+        print("open file to write")
         # 写入模板内容
         if not TEST_JMP_CALL:
             if os.path.exists(TEMPLATE_FILE):
@@ -166,6 +189,14 @@ def main():
                 entry = slot3_queue.pop(0)
                 command_num += 1
                 s3 = entry["inst"]
+#              else:
+#                  if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
+#                      entry = slot1_queue[0]
+#                      first_part = entry["inst"].split(" ")[0]
+#                      if first_part in cla_instr_map:
+#                          slot1_queue.pop(0)
+#                          command_num += 1
+#                          s3 = entry["inst"]
 
     
             # 这部分用于优化换行,方便手动查看

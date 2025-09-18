@@ -34,7 +34,7 @@ WAIT_TIMES = {
 
 
 #检验是否写入OFF,BAR,MR寄存器的函数，因为这三种寄存器不会打印报告，所以移出重新看看
-def insert_movg2g(reg):
+def insert_movg2g(reg,cla_test = False):
     if reg in MR or reg in BAR or reg in OFF:
         Rs = reg 
         Rd = select_registers(
@@ -45,11 +45,11 @@ def insert_movg2g(reg):
         update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
         update_recent_written_registers([Rd], ttl=WAIT_TIMES["movg2g"],allow_decrease=True)  # 设置倒计时
         instr = f"movg2g {Rd} {Rs}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 # === 以下是每种 MOV 指令的处理函数 ===
 
 #
-def generate_movigh(mode="ALL"): 
+def generate_movigh(mode="ALL",cla_test = False): 
     Rd = select_registers(
         mode=mode,
         method="RANDOM",
@@ -60,20 +60,20 @@ def generate_movigh(mode="ALL"):
 
     imm16 = generate_imm(bits=16, low_zero=0)
     instr = f"movigh {Rd} {imm16}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     imm16 = generate_imm(bits=16, low_zero=0)
     instr = f"movigl {Rd} {imm16}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     insert_movg2g(Rd)
 
          
 
-def generate_movigl():
-    generate_movigh()
+def generate_movigl(cla_test = False):
+    generate_movigh(cla_test=cla_test)
 
-def generate_moviglz():
+def generate_moviglz(cla_test = False):
     Rd = select_registers(
         mode="ALL",
         method="RANDOM",
@@ -86,13 +86,14 @@ def generate_moviglz():
 
     imm16 = generate_imm(bits=16, low_zero=0)
     instr = f"moviglz {Rd} {imm16}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     insert_movg2g(Rd)
 
 
 
-def generate_moviglx():
+def generate_moviglx(cla_test = False):
     Rd = select_registers(
         mode="ALL",
         method="RANDOM",
@@ -105,19 +106,19 @@ def generate_moviglx():
 
     imm16 = generate_imm(bits=16, low_zero=0)
     instr = f"moviglx {Rd} {imm16}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     insert_movg2g(Rd)
 
 
-def generate_movg2c():
+def generate_movg2c(cla_test = False):
     Rs = update_written_registers([],"read","GR")  # 读取一个通用寄存器
     if Rs is None:
         generate_movigh("GR")
         Rs= update_written_registers([],"read","GR")  # 读取一个通用寄存器
 
     instr = f"movg2c {Rs}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     Rd = select_registers(
         mode="GR",
@@ -128,9 +129,9 @@ def generate_movg2c():
     )
     nop(1,5)
     instr = f"movc2g {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
-def generate_movg2g():
+def generate_movg2g(cla_test = False):
     Rs = update_written_registers([],"read") 
     if Rs is None:
         generate_movigh()
@@ -147,7 +148,7 @@ def generate_movg2g():
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["movg2g"],allow_decrease=True)  # 设置倒计时
 
     instr = f"movg2g {Rd} {Rs}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
 
     insert_movg2g(Rd)
 

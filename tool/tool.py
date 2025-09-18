@@ -1,5 +1,6 @@
 # tool.py
 import random
+import struct 
 
 from global_state.global_state import update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
@@ -181,6 +182,33 @@ def generate_imm(bits: int, low_zero: int,min = 0) -> str:
     hex_str = f"0x{value:0{(bits + 3) // 4}x}"
     return hex_str
 
+def generate_float(bits: int = 32) -> str:
+    """
+    生成随机浮点数的十六进制表示
+    参数:
+        bits: 浮点数位数 (32-单精度, 64-双精度, 默认为32)
+    返回小写十六进制字符串，如 '0x40490fdb'
+    """
+    if bits == 32:
+        # 单精度: 1符号位 + 8指数位 + 23尾数位
+        sign = random.randint(0, 1) << 31
+        exponent = random.randint(1, 254) << 23  # 避免特殊值
+        mantissa = random.randint(0, (1 << 23) - 1)
+        value = sign | exponent | mantissa
+        return f"0x{value:08x}"  # 8位十六进制
+    
+    elif bits == 64:
+        # 双精度: 1符号位 + 11指数位 + 52尾数位
+        sign = random.randint(0, 1) << 63
+        exponent = random.randint(1, 2046) << 52  # 避免特殊值
+        mantissa = random.randint(0, (1 << 52) - 1)
+        value = sign | exponent | mantissa
+        return f"0x{value:016x}"  # 16位十六进制
+    
+    else:
+        raise ValueError("bits 必须是 32(单精度) 或 64(双精度)")
+
+
 # 为了增加随机程度，我们不止使用movigl/movigh指令
 # 还可以使用其他alu指令
 def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned",use_mov = True):
@@ -280,7 +308,7 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         raise ValueError("不支持的指令类型")
 
 
-def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32):
+def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32,float = False):
     if reg1_set :
         Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
         if Rd == None:
@@ -292,7 +320,10 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
                 used_regs = [key for key, value in recent_written_registers.items() if value > 1]
             )
             #给Rd寄存器赋存入地址的值
-            imm32 = generate_imm(bits=reg1_bits, low_zero=0)
+            if not float:
+                imm32 = generate_imm(bits=reg1_bits, low_zero=0)
+            else:
+                imm32 = generate_float(bits=32)
             insert_data_reg(Rd,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
     else:
         Rd = select_registers(
@@ -314,6 +345,11 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
                 used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
             )
             #给Rs寄存器赋存入地址的值
+            if not float:
+                imm32 = generate_imm(bits=reg1_bits, low_zero=0)
+            else:
+                imm32 = generate_float(bits=32)
+
             imm32 = generate_imm(bits=reg2_bits, low_zero=0)
             insert_data_reg(Rs,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
     else:

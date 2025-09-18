@@ -10,101 +10,86 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue
 from slot1.alu_calculate import check_control
-from config.config import RegConfig
-
-# 寄存器数量
-GR_NUM = RegConfig.GR_NUM
-OFF_NUM = RegConfig.OFF_NUM
-BAR_NUM = RegConfig.BAR_NUM
-MR_NUM = RegConfig.MR_NUM
-
-# 所有寄存器集合
-GR  = [f"GR{i}" for i in range(GR_NUM)]
-OFF = [f"OFF{i}" for i in range(OFF_NUM)]
-BAR = [f"BAR{i}" for i in range(BAR_NUM)]
-MR  = [f"MR{i}" for i in range(MR_NUM)]
-# Define macro parameters for each function's waiting time
 
 WAIT_TIMES = {
     "eqi": 1,  
     "eq": 1,  
 }
+def generate_eqi(cla_test = False):
+    generate_compare_imm(mode = "eqi", cla_test = cla_test)
 
-def generate_eqi():
-    generate_compare_imm(mode = "eqi")
+def generate_neqi(cla_test = False):
+    generate_compare_imm(mode = "neqi", cla_test = cla_test)
 
-def generate_neqi():
-    generate_compare_imm(mode = "neqi")
+def generate_gti(cla_test = False):
+    generate_compare_imm(mode = "gti", cla_test = cla_test)
 
-def generate_gti():
-    generate_compare_imm(mode = "gti")
+def generate_lti(cla_test = False):
+    generate_compare_imm(mode = "lti", cla_test = cla_test)
 
-def generate_lti():
-    generate_compare_imm(mode = "lti")
+def generate_gei(cla_test = False):
+    generate_compare_imm(mode = "gei", cla_test = cla_test)
 
-def generate_gei():
-    generate_compare_imm(mode = "gei")
+def generate_lei(cla_test = False):
+    generate_compare_imm(mode = "lei", cla_test = cla_test)
 
-def generate_lei():
-    generate_compare_imm(mode = "lei")
+def generate_eqiu(cla_test = False):
+    generate_compare_imm(mode = "eqiu", cla_test = cla_test)
 
-def generate_eqiu():
-    generate_compare_imm(mode = "eqiu")
+def generate_neqiu(cla_test = False):
+    generate_compare_imm(mode = "neqiu", cla_test = cla_test)
 
-def generate_neqiu():
-    generate_compare_imm(mode = "neqiu")
+def generate_ltiu(cla_test = False):
+    generate_compare_imm(mode = "ltiu", cla_test = cla_test)
 
-def generate_ltiu():
-    generate_compare_imm(mode = "ltiu")
+def generate_gtiu(cla_test = False):
+    generate_compare_imm(mode = "gtiu", cla_test = cla_test)
 
-def generate_gtiu():
-    generate_compare_imm(mode = "gtiu")
+def generate_geiu(cla_test = False):
+    generate_compare_imm(mode = "geiu", cla_test = cla_test)
 
-def generate_geiu():
-    generate_compare_imm(mode = "geiu")
-
-def generate_leiu():
-    generate_compare_imm(mode = "leiu")
-
-
-def generate_eq():
-    generate_compare(mode = "eq")
-
-def generate_neq():
-    generate_compare(mode = "neq")
-
-def generate_gt():
-    generate_compare(mode = "gt")
-
-def generate_lt():
-    generate_compare(mode = "lt")
-
-def generate_ge():
-    generate_compare(mode = "ge")
-
-def generate_le():
-    generate_compare(mode = "le")
-
-def generate_gtu():
-    generate_compare(mode = "gtu")
-
-def generate_ltu():
-    generate_compare(mode = "ltu")
-
-def generate_geu():
-    generate_compare(mode = "geu")
-
-def generate_leu():
-    generate_compare(mode = "leu")
-
-def generate_equ():
-    generate_compare(mode = "equ")
-
-def generate_nequ():
-    generate_compare(mode = "nequ")
+def generate_leiu(cla_test = False):
+    generate_compare_imm(mode = "leiu", cla_test = cla_test)
 
 
-def generate_compare_imm(mode = "eqi"):
+def generate_eq(cla_test = False):
+    generate_compare(mode = "eq", cla_test = cla_test)
+
+def generate_neq(cla_test = False):
+    generate_compare(mode = "neq", cla_test = cla_test)
+
+def generate_gt(cla_test = False):
+    generate_compare(mode = "gt", cla_test = cla_test)
+
+def generate_lt(cla_test = False):
+    generate_compare(mode = "lt", cla_test = cla_test)
+
+def generate_ge(cla_test = False):
+    generate_compare(mode = "ge", cla_test = cla_test)
+
+def generate_le(cla_test = False):
+    generate_compare(mode = "le", cla_test = cla_test)
+
+def generate_gtu(cla_test = False):
+    generate_compare(mode = "gtu", cla_test = cla_test)
+
+def generate_ltu(cla_test = False):
+    generate_compare(mode = "ltu", cla_test = cla_test)
+
+def generate_geu(cla_test = False):
+    generate_compare(mode = "geu", cla_test = cla_test)
+
+def generate_leu(cla_test = False):
+    generate_compare(mode = "leu", cla_test = cla_test)
+
+def generate_equ(cla_test = False):
+    generate_compare(mode = "equ", cla_test = cla_test)
+
+def generate_nequ(cla_test = False):
+    generate_compare(mode = "nequ", cla_test = cla_test)
+
+
+def generate_compare_imm(mode = "eqi",cla_test = False):
     Rd = select_registers(
         mode="GR",
         method="RANDOM",
@@ -138,11 +123,11 @@ def generate_compare_imm(mode = "eqi"):
 
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["eqi"],allow_decrease=True)  # 设置倒计时
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test=cla_test)
     # 读取控制寄存器，确认状态
     check_control()
 
-def generate_compare(mode = "eq"):
+def generate_compare(mode = "eq",cla_test = False):
     Rd = select_registers(
         mode="GR",
         method="RANDOM",
@@ -186,7 +171,7 @@ def generate_compare(mode = "eq"):
 
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["eqi"],allow_decrease=True)  # 设置倒计时
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0],cla_test = cla_test)
     # 读取控制寄存器，确认状态
     check_control()
 

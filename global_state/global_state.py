@@ -16,8 +16,10 @@ OFF_NUM = RegConfig.OFF_NUM
 written_registers = set()
 recent_written_registers = {}
 recent_written_registers_time = {}
+recent_written_registers_rely= {}
 
 instr_count = 0
+
 
 # 初始化三个槽位队列
 slot1_queue = []
@@ -89,20 +91,19 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
 
         if not candidates:
             return None
-
         return random.choice(candidates)
 
     else:
         raise ValueError("mode 参数必须是 'write' 或 'read'")
 
 
-def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
+def update_recent_written_registers(reg_list, ttl, allow_decrease=False,rely_slot = [0,0,0]):
     """
     - 将 reg_list 中寄存器设为 ttl
     - 如果 allow_decrease 为 True，则未出现的寄存器 TTL -= 1
     - TTL <= 1 的寄存器将被移除
     """
-    global recent_written_registers,recent_written_registers_time
+    global recent_written_registers,recent_written_registers_time,recent_written_registers_rely
 
 
     # 可选减少 TTL
@@ -122,10 +123,11 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     for reg in reg_list:
         recent_written_registers[reg] = ttl
         recent_written_registers_time[reg] = 0
+        recent_written_registers_rely[reg] = rely_slot
 
     
 
-def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True):
+def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True,cla_test = False):
     """
     将指令压入指定的槽队列中。
 
@@ -146,10 +148,17 @@ def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True):
     global instr_count
     if is_instr:
         instr_count += 1
-    slot_queue.append({
-        "inst": inst_str,
-        "dep": dep_list
-    })
+    if not cla_test:
+        slot_queue.append({
+            "inst": inst_str,
+            "dep": dep_list
+        })
+    else:
+        slot3_queue.append({
+            "inst": inst_str,
+            "dep": dep_list
+        })
+
 
 def nop(slot,times):
     for _ in range(times):

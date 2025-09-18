@@ -10,16 +10,7 @@ CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
 CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
 
 CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
-
-
-def handle_slot1_instr(instr_name: str):
-    """
-    MOV 指令分发函数，根据 instr_name 调用对应子函数
-    支持 random - 随机选择一个指令执行
-    其他无效指令将静默忽略
-    """
-    instr_name = instr_name.lower()
-    mov_instr_map = {
+mov_instr_map = {
         "movigh": generate_movigh,
         "movigl": generate_movigl,
         "moviglz": generate_moviglz,
@@ -29,7 +20,8 @@ def handle_slot1_instr(instr_name: str):
 #          "movg2c": generate_movg2c,
 #          "movc2g": generate_movc2g,
     }
-    alu_compare_instr_map = {
+
+alu_compare_instr_map = {
         "eqi" : generate_eqi,
         "neqi" : generate_neqi,
         "eqiu" : generate_eqiu,
@@ -61,7 +53,7 @@ def handle_slot1_instr(instr_name: str):
         "leu" : generate_leu,
     }
 
-    alu_calculate_instr_map = {
+alu_calculate_instr_map = {
         # === 立即数型 ALU ===
         "addi":  generate_addi,
         "addic": generate_addic,
@@ -114,13 +106,21 @@ def handle_slot1_instr(instr_name: str):
         "bfst":   generate_bfst,
 
         # === MAC 系列 ===
-#          "mac16":  generate_mac16,
-#          "macu16": generate_macu16,
-#          "mac32":  generate_mac32,
-#          "macu32": generate_macu32,
-#          "mac64":  generate_mac64,
-#          "macu64": generate_macu64,
-    }
+        "mac16":  generate_mac16,
+        "macu16": generate_macu16,
+        "mac32":  generate_mac32,
+        "macu32": generate_macu32,
+        "mac64":  generate_mac64,
+        "macu64": generate_macu64,
+}
+
+def handle_slot1_instr(instr_name: str = "random",cla_test = False):
+    """
+    MOV 指令分发函数，根据 instr_name 调用对应子函数
+    支持 random - 随机选择一个指令执行
+    其他无效指令将静默忽略
+    """
+    instr_name = instr_name.lower()
     random_instr_map = {
         "random": None,  # 特殊标记
         "random1": None  # 特殊标记
@@ -136,7 +136,8 @@ def handle_slot1_instr(instr_name: str):
             choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and key not in CLA_NOT_SUPPORT_SLOT1]
 
         # 随机选择一个指令并执行
-        slot1_instr_map[random.choice(choices)]()
-    elif instr_name in mov_instr_map:
-        slot1_instr_map[instr_name]()  # 执行指定指令
+        slot1_instr_map[random.choice(choices)](cla_test = cla_test)
+    elif instr_name in slot1_instr_map:
+        slot1_instr_map[instr_name](cla_test = cla_test)  # 执行指定指令
+
     # 其他情况静默不执行

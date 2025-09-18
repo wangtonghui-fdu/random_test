@@ -8,7 +8,7 @@ mydata:
 .globl  main
 .type   main, @function            
 
-# main:
+main:
 
 movigl GR1 0x0128||
 movigh GR1 0x0107||
