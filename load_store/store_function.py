@@ -4,7 +4,7 @@ import random
 from tool.tool import generate_imm
 from tool.tool import distribute_reg,insert_data_reg,select_registers
 from tool.ram import generate_memory_imm
-from global_state.global_state import enqueue_instruction,get_queue_tail_index,update_recent_written_registers,update_written_registers
+from global_state.global_state import enqueue_instruction,get_queue_tail_index,update_recent_written_registers,update_written_registers,update_slot_rely
 from global_state.global_state import recent_written_registers
 
 
@@ -154,16 +154,17 @@ def generate_store_loado(bit_width,mode = "store"):
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
 
         #更新写回的寄存器，防止storeo运行时有其他指令修改地址
-        update_written_registers([Rs], mode="write") #更新已经使用过的寄存器Rs
+        slot3_tail = get_queue_tail_index(slot3_queue)
+        update_written_registers([Rs], mode="write",slot_rely=[0,0,slot3_tail]) #更新已经使用过的寄存器Rs
         update_recent_written_registers([Rs], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
-        update_written_registers([BAR], mode="write") #更新已经使用过的寄存器Rs
+        update_written_registers([BAR], mode="write",slot_rely=[0,0,slot3_tail]) #更新已经使用过的寄存器Rs
         update_recent_written_registers([BAR], ttl=wait_times,allow_decrease=False)
 
-        update_written_registers([MR], mode="write") #更新已经使用过的寄存器Rs
+        update_written_registers([MR], mode="write",slot_rely=[0,0,slot3_tail]) #更新已经使用过的寄存器Rs
         update_recent_written_registers([MR], ttl=wait_times,allow_decrease=False)
             
-        update_written_registers([OFF], mode="write") #更新已经使用过的寄存器Rs
+        update_written_registers([OFF], mode="write",slot_rely=[0,0,slot3_tail]) #更新已经使用过的寄存器Rs
         update_recent_written_registers([OFF], ttl=wait_times,allow_decrease=False)
 
     if mode == "load":
@@ -180,16 +181,17 @@ def generate_store_loado(bit_width,mode = "store"):
             update_recent_written_registers([Rd], ttl=wait_times,allow_decrease=True)
 
             #更新写回的寄存器，防止loado运行时有其他指令修改地址
-            update_written_registers([Rs], mode="write") #更新已经使用过的寄存器Rs
+            slot2_tail = get_queue_tail_index(slot2_queue)
+            update_written_registers([Rs], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([Rs], ttl=wait_times,allow_decrease=False)
 
-            update_written_registers([BAR], mode="write") #更新已经使用过的寄存器Rs
+            update_written_registers([BAR], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([BAR], ttl=wait_times,allow_decrease=False)
 
-            update_written_registers([MR], mode="write") #更新已经使用过的寄存器Rs
+            update_written_registers([MR], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([MR], ttl=wait_times,allow_decrease=False)
             
-            update_written_registers([OFF], mode="write") #更新已经使用过的寄存器Rs
+            update_written_registers([OFF], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([OFF], ttl=wait_times,allow_decrease=False)
 
 
