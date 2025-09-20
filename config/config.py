@@ -18,7 +18,7 @@ class TestConfig:
     PACKED_INSTR = True # 开启指令打包
 
     TEST_JMP_CALL = True # 开始控制流测试
-#      TEST_JMP_CALL = False 
+    TEST_JMP_CALL = False 
 
     TEST_CLA = True # CLA测试
 #      TEST_CLA = False # CLA测试

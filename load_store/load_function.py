@@ -75,9 +75,9 @@ def generate_load(bit_width):
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["load"],allow_decrease=True)  # 设置倒计时
     instr = f"load{bit_width} {Rd} {Rs} {imm9}"
-    slot1_tail = get_queue_tail_index(slot1_queue,1)
-    slot3_tail = get_queue_tail_index(slot3_queue,3)
-    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot3_tail = get_queue_tail_index(slot3_queue)
+    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue),slot3_tail])
 
 def generate_loadu(bit_width): 
     Rd,Rs = distribute_reg()
@@ -88,7 +88,6 @@ def generate_loadu(bit_width):
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
 
     insert_data_reg(Rs,immbase,WAIT_TIMES["loadu"],slot2_wait=True,slot3_wait=True,use_mov=TEST_SCALE)
-    
     store_data(base_reg=Rs,data_reg=Rd,imm=imm9,bit_width=bit_width)
 
     Rd = select_registers(
@@ -103,9 +102,9 @@ def generate_loadu(bit_width):
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["loadu"],allow_decrease=True)  # 设置倒计时
 
     instr = f"loadu{bit_width} {Rd} {Rs} {imm9}"
-    slot1_tail = get_queue_tail_index(slot1_queue,1)
-    slot3_tail = get_queue_tail_index(slot3_queue,3)
-    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot3_tail = get_queue_tail_index(slot3_queue)
+    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue),slot3_tail])
 
 def generate_loadi(bit_width): 
     Rd,_ = distribute_reg()
@@ -127,8 +126,8 @@ def generate_loadi(bit_width):
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["loadi"],allow_decrease=True)  # 设置倒计时
 
     instr = f"loadi{bit_width} {Rd} {imm15}"
-    slot3_tail = get_queue_tail_index(slot3_queue,3)
-    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+    slot3_tail = get_queue_tail_index(slot3_queue)
+    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,get_queue_tail_index(queue = slot2_queue),slot3_tail])
 
 def generate_loadui(bit_width): 
     Rd,_ = distribute_reg()
@@ -150,6 +149,6 @@ def generate_loadui(bit_width):
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["loadui"],allow_decrease=True)  # 设置倒计时
 
     instr = f"loadui{bit_width} {Rd} {imm15}"
-    slot3_tail = get_queue_tail_index(slot3_queue,3)
-    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+    slot3_tail = get_queue_tail_index(slot3_queue)
+    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,get_queue_tail_index(queue = slot2_queue),slot3_tail])
 

@@ -65,10 +65,10 @@ def generate_store(bit_width):
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
     insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
      
-    slot1_tail = get_queue_tail_index(slot1_queue,1)
+    slot1_tail = get_queue_tail_index(slot1_queue)
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
 
 
 def generate_storeu(bit_width):
@@ -83,10 +83,10 @@ def generate_storeu(bit_width):
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
 
-    slot1_tail = get_queue_tail_index(slot1_queue,1)
+    slot1_tail = get_queue_tail_index(slot1_queue)
 
     instr = f"storeu{bit_width} {Rd} {Rs} {imm9}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
 
 def generate_storei(bit_width):
     Rd,_ = distribute_reg()
@@ -98,7 +98,7 @@ def generate_storei(bit_width):
         return None
 
     instr = f"storei{bit_width} {Rd} {imm15}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue)])
 
 def generate_storeui(bit_width):
     Rd,_ = distribute_reg()
@@ -109,7 +109,7 @@ def generate_storeui(bit_width):
         return None
 
     instr = f"storeui{bit_width} {Rd} {imm15}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue)])
 
 def generate_store_loado(bit_width,mode = "store"):
     Rd,Rs = distribute_reg()
@@ -150,8 +150,8 @@ def generate_store_loado(bit_width,mode = "store"):
     for _ in range(access_number):
         Rd,_ = distribute_reg()
         instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
-        enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue,slot = 3)])
+        slot1_tail = get_queue_tail_index(slot1_queue)
+        enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
 
         #更新写回的寄存器，防止storeo运行时有其他指令修改地址
         update_written_registers([Rs], mode="write") #更新已经使用过的寄存器Rs
@@ -170,12 +170,12 @@ def generate_store_loado(bit_width,mode = "store"):
         Rd,Rs = distribute_reg(reg1_set=False) #loado指令使用新的寄存器
         insert_data_reg(Rs,immbase,access_number,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
 
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
-        slot3_tail = get_queue_tail_index(slot3_queue,3)
+        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot3_tail = get_queue_tail_index(slot3_queue)
 
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"
         for _ in range(access_number):
-            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue,slot = 2),slot3_tail])
+            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue),slot3_tail])
             update_written_registers([Rd], mode="write") #更新已经使用过的寄存器Rd
             update_recent_written_registers([Rd], ttl=wait_times,allow_decrease=True)
 

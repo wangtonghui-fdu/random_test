@@ -51,13 +51,17 @@ TEMPLATE_FILE_JMP = os.path.join("txt", "start_jmp.s")
 def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
     """判断 entry 是否可以排出，slot 表示当前槽，依赖必须被其他槽满足"""
     d1, d2, d3 = entry["dep"]
-
+#      s1 = entry["inst"]
+#      print(f"\n\n{slot} dep {s1}")
+#      print(d1,d2,d3)
+#      print(f"{slot} head")
+#      print(s1_head,s2_head,s3_head)
     if slot == 1:
-        return (s2_head > d2 or s2_head == 1 ) and (s3_head > d3 or s3_head == 1)
+        return (s2_head >= d2 or s2_head == 0 ) and (s3_head >= d3 or s3_head == 0)
     elif slot == 2:
-        return (s1_head > d1 or s1_head == 1 ) and (s3_head > d3 or s3_head == 1)
+        return (s1_head > d1 or s1_head == 0 ) and (s3_head >= d3 or s3_head == 0)
     elif slot == 3:
-        return (s1_head > d1 or s1_head == 1 ) and (s2_head > d2 or s2_head == 1)
+        return (s1_head > d1 or s1_head == 0 ) and (s2_head >= d2 or s2_head == 0)
     else:
         raise ValueError("slot 参数必须为 1, 2 或 3")
 
@@ -143,18 +147,20 @@ def main():
         total_count = 0        # 总指令计数器（包括nop）
         in_nop_sequence = False # 标记是否处于nop序列中
 
+        s1_head = 0
+        s2_head = 0
+        s3_head = 0
+
         while slot1_queue or slot2_queue or slot3_queue:
             s1 = "" 
             s2 = "" 
             s3 = "" 
 
-            s1_head = get_queue_head_index(slot1_queue, 1)
-            s2_head = get_queue_head_index(slot2_queue, 2)
-            s3_head = get_queue_head_index(slot3_queue, 3)
-
             if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
                 entry = slot1_queue.pop(0)
                 s1 = entry["inst"]
+                s1_head +=1
+
                 if s1 in START_SIGN:
                     f.write(f"\n{s1}:\n")
                     total_count = 0
@@ -163,6 +169,7 @@ def main():
                     function = s1.split()[2]
                     mov = s1.split()[0]
                     Rd = s1.split()[1]
+
                     command_num += 1
                     if s1.endswith(HIGH_ADDR):
                         function = function.replace(HIGH_ADDR,"")
@@ -182,11 +189,14 @@ def main():
 
             if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
                 entry = slot2_queue.pop(0)
+                s2_head += 1
                 command_num += 1
                 s2 = entry["inst"]
 
+
             if slot3_queue and can_dequeue(slot3_queue[0], s1_head, s2_head, s3_head, 3):
                 entry = slot3_queue.pop(0)
+                s3_head += 1
                 command_num += 1
                 s3 = entry["inst"]
 #              else:

@@ -112,31 +112,31 @@ def generate_alu_reg(mode = "add"):
     # 检查进位是否被设置
     if mode in ["addc","add","subc","sub","sra","sl","srl"]:
         check_control()
-def generate_not(cla_test = False):
-    generate_alu_reg_2(mode = "not", cla_test=cla_test)
+def generate_not():
+    generate_alu_reg_2(mode = "not")
 
-def generate_abs(cla_test = False):
-    generate_alu_reg_2(mode = "abs", cla_test=cla_test)
+def generate_abs():
+    generate_alu_reg_2(mode = "abs")
 
-def generate_cbw(cla_test = False):
-    generate_alu_reg_2(mode = "cbw", cla_test=cla_test)
+def generate_cbw():
+    generate_alu_reg_2(mode = "cbw")
 
-def generate_chw(cla_test = False):
-    generate_alu_reg_2(mode = "chw", cla_test=cla_test)
+def generate_chw():
+    generate_alu_reg_2(mode = "chw")
 
-def generate_neg64(cla_test = False):
-    generate_alu_reg_2(mode = "neg64", cla_test=cla_test)
+def generate_neg64():
+    generate_alu_reg_2(mode = "neg64")
 
-def generate_sat64(cla_test = False):
-    generate_alu_reg_2(mode = "sat64", cla_test=cla_test)
-
+def generate_sat64():
+    generate_alu_reg_2(mode = "sat64")
 # 使用两个寄存器的指令
-def generate_alu_reg_2(mode = "not",cla_test = False):
+def generate_alu_reg_2(mode = "not"):
     if mode in ["not","abs","cbw","chw","neg"]:
-        Rs = distribute_reg(reg1_set=True,reg1_bits=32)[0]
+        Rs,_ = distribute_reg(reg1_set=True,reg1_bits=32)
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
 
-        write_Rd = Rd
+        write_Rd = [Rd]
+
         dep_list = update_slot_rely(mode="read",reg_list=[Rs]) #获取寄存器依赖
 
     else:
@@ -144,6 +144,7 @@ def generate_alu_reg_2(mode = "not",cla_test = False):
         Rd,Rd1 = select_pairs(mode="write",used_regs=written_registers,require_even=True)
 
         write_Rd = [Rd,Rd1] 
+
         dep_list = update_slot_rely(mode="read",reg_list=[Rs,Rs1]) #获取寄存器依赖
 
         # 设置OVF溢出标志位

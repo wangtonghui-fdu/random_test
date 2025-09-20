@@ -95,7 +95,7 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
                 ]
 
         if not candidates:
-            return None,[0,0,0]
+            return None
         reg = random.choice(candidates) 
         return reg
 
@@ -144,7 +144,7 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
 
     
 
-def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True,cla_test = False):
+def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True):
     """
     将指令压入指定的槽队列中。
 
@@ -165,16 +165,11 @@ def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True,cla_test 
     global instr_count
     if is_instr:
         instr_count += 1
-    if not cla_test:
-        slot_queue.append({
-            "inst": inst_str,
-            "dep": dep_list
-        })
-    else:
-        slot3_queue.append({
-            "inst": inst_str,
-            "dep": dep_list
-        })
+
+    slot_queue.append({
+        "inst": inst_str,
+        "dep": dep_list
+    })
 
 
 def nop(slot,times):

@@ -114,7 +114,7 @@ alu_calculate_instr_map = {
         "macu64": generate_macu64,
 }
 
-def handle_slot1_instr(instr_name: str = "random",cla_test = False):
+def handle_slot1_instr(instr_name: str = "random"):
     """
     MOV 指令分发函数，根据 instr_name 调用对应子函数
     支持 random - 随机选择一个指令执行
@@ -136,8 +136,8 @@ def handle_slot1_instr(instr_name: str = "random",cla_test = False):
             choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and key not in CLA_NOT_SUPPORT_SLOT1]
 
         # 随机选择一个指令并执行
-        slot1_instr_map[random.choice(choices)](cla_test = cla_test)
+        slot1_instr_map[random.choice(choices)]()
     elif instr_name in slot1_instr_map:
-        slot1_instr_map[instr_name](cla_test = cla_test)  # 执行指定指令
+        slot1_instr_map[instr_name]()  # 执行指定指令
 
     # 其他情况静默不执行

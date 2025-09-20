@@ -105,9 +105,9 @@ def handle_jmp_instr(function_name: str,pc):
             print(f"处理函数: {function_name}")
         # 插入函数标志
         instr = function_name
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
-        slot2_tail = get_queue_tail_index(slot2_queue,2)
-        slot3_tail = get_queue_tail_index(slot3_queue,3)
+        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot2_tail = get_queue_tail_index(slot2_queue)
+        slot3_tail = get_queue_tail_index(slot3_queue)
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail],is_instr=False)
         START_SIGN[function_name] = pc
     
@@ -157,9 +157,9 @@ def generate_sjmpr(functionName):
      generate_jump(functionName,"sjmpr")
 
 def generate_jump(functionName,mode = "jmp"):
-    slot1_tail = get_queue_tail_index(slot1_queue,1)
-    slot2_tail = get_queue_tail_index(slot2_queue,2)
-    slot3_tail = get_queue_tail_index(slot3_queue,3)
+    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot2_tail = get_queue_tail_index(slot2_queue)
+    slot3_tail = get_queue_tail_index(slot3_queue)
     if mode == "jmp" or mode == "sjmp":
         instr = f"{mode} {functionName}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
@@ -176,9 +176,9 @@ def generate_jump(functionName,mode = "jmp"):
     elif mode == "jmpr" or mode == "sjmpr":
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
         instr = f"movigl {Rd} {functionName}{LOW_ADDR}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
         instr = f"movigh {Rd} {functionName}{HIGH_ADDR}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
 
         instr = f"{mode} {Rd}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
@@ -194,9 +194,9 @@ def generate_sret():
 
 def generate_return(mode = "ret"):
     instr = f"{mode}"
-    slot1_tail = get_queue_tail_index(slot1_queue,1)
-    slot2_tail = get_queue_tail_index(slot2_queue,2)
-    slot3_tail = get_queue_tail_index(slot3_queue,3)
+    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot2_tail = get_queue_tail_index(slot2_queue)
+    slot3_tail = get_queue_tail_index(slot3_queue)
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
     if mode == "ret":
         for _ in range(2):
@@ -216,22 +216,22 @@ def generate_scallr(functionName):
 
 def generate_call_function(functionName,mode = "call"):
     if mode == "call" or mode == "scall":
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
-        slot2_tail = get_queue_tail_index(slot2_queue,2)
-        slot3_tail = get_queue_tail_index(slot3_queue,3)
+        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot2_tail = get_queue_tail_index(slot2_queue)
+        slot3_tail = get_queue_tail_index(slot3_queue)
         instr = f"{mode} {functionName}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
 
     elif mode == "callr" or mode == "scallr":
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
         instr = f"movigh {Rd} {functionName}{HIGH_ADDR}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
         instr = f"movigl {Rd} {functionName}{LOW_ADDR}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
 
-        slot1_tail = get_queue_tail_index(slot1_queue,1)
-        slot2_tail = get_queue_tail_index(slot2_queue,2)
-        slot3_tail = get_queue_tail_index(slot3_queue,3)
+        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot2_tail = get_queue_tail_index(slot2_queue)
+        slot3_tail = get_queue_tail_index(slot3_queue)
         instr = f"{mode} {Rd}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
 

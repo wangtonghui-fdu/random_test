@@ -259,7 +259,6 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue),slot2_tail,slot3_tail])
 
         slot1_tail = get_queue_tail_index(slot1_queue)
-
         update_written_registers([reg], mode="write",slot_rely = [slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
@@ -296,14 +295,14 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         ) 
 
         
-        slot1_tail = get_queue_tail_index(slot1_queue)
-
-        update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
-        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
         insert_data_reg(Rs,imm1,wait_times=2)
 
         instr = f"{instr} {reg} {Rs} {imm2}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue),slot2_tail,slot3_tail])
+        slot1_tail = get_queue_tail_index(slot1_queue)
+
+        update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
+        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
 
     elif instr in {"add","sub","addc","subc","and","or","xor"}:
 
@@ -314,6 +313,11 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         insert_data_reg(Rs2,imm2,wait_times=1)
         instr = f"{instr} {reg} {Rs1} {Rs2}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue),slot2_tail,slot3_tail])
+
+        slot1_tail = get_queue_tail_index(slot1_queue)
+        update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
+        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
+
     else:
         raise ValueError("不支持的指令类型")
 
@@ -372,12 +376,13 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
             used_regs = [key for key in recent_written_registers] + [Rd]
         )
 
-    return (Rd,Rs)
+    return Rd,Rs
 
 #store数据进入某地址的函数
 def store_data(data_reg,imm, base_reg = None,bit_width = 32):
     Rd = data_reg
     Rs = base_reg
+
     if base_reg == None:
         instr = f"storei{bit_width} {Rd} {imm}"
         reg_list = [Rd]
@@ -386,7 +391,7 @@ def store_data(data_reg,imm, base_reg = None,bit_width = 32):
         reg_list = [Rd,Rs]
 
     dep_list = update_slot_rely(mode="read",reg_list=reg_list)
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=dep_list)
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
 
 
 def format_imm(imm, mode="unsigned", width=32, src_width=9):
@@ -514,7 +519,7 @@ def insert_control(num = "0x0001"):
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned")
     instr = f"movg2c {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
     
 def check_control():
     #检查进位是否被设置
@@ -522,6 +527,6 @@ def check_control():
 
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     instr = f"movc2g {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
     insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用
     update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时

@@ -1,14 +1,13 @@
 import random
 
 from config.config import TestConfig,ClaConfig
-from tool.tool import generate_float, insert_data_instr
-from tool.tool import distribute_reg, generate_imm, select_registers 
+from tool.tool import generate_float
+from tool.tool import distribute_reg, select_registers 
 from tool.tool import insert_data_reg
-from tool.tool import select_pairs
-from tool.tool import check_control,insert_control 
+from tool.tool import check_control
 
-from global_state.global_state import GR_NUM, update_written_registers, update_recent_written_registers
-from global_state.global_state import recent_written_registers,written_registers
+from global_state.global_state import update_written_registers, update_recent_written_registers
+from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue
@@ -104,7 +103,7 @@ def generate_fpu_3_reg(mode = "fsmul"):
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
 
     instr = f"{mode} {Rd} {Rs} {Rt}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["fsadd"],allow_decrease=True)  # 设置倒计时
 
@@ -137,7 +136,7 @@ def generate_fpu_2_reg(mode = "fseinv"):
     Rd,Rs = distribute_reg(reg1_set=False,reg2_set=True,reg1_bits=32,reg2_bits=32,float=True)
 
     instr = f"{mode} {Rd} {Rs}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["fsadd"],allow_decrease=True)  # 设置倒计时
 
@@ -170,7 +169,7 @@ def generate_fpu_compare(mode = "fseq"):
         Rd,Rs = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32,float=True)
 
     instr = f"{mode} {Rd} {Rs}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue,1),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["fsadd"],allow_decrease=True)  # 设置倒计时
     check_control()
