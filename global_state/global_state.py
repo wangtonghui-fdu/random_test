@@ -16,10 +16,16 @@ OFF_NUM = RegConfig.OFF_NUM
 written_registers = set()
 recent_written_registers = {}
 recent_written_registers_time = {}
-recent_written_registers_rely= {}
 
 instr_count = 0
 
+ALL = [f"GR{i}" for i in range(GR_NUM)] + \
+      [f"OFF{i}" for i in range(OFF_NUM)] + \
+      [f"BAR{i}" for i in range(BAR_NUM)] + \
+      [f"MR{i}" for i in range(MR_NUM)]
+
+# 初始化所有依赖槽为 0 或其他默认值
+recent_written_registers_rely = {reg:[0,0,0] for reg in ALL}
 
 # 初始化三个槽位队列
 slot1_queue = []
@@ -34,7 +40,7 @@ def return_instr_count():
     return instr_count
 
 
-def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
+def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely = [0,0,0]):
     """
     mode:
     - "write": 将 reg_list 中未出现在 written_registers 的寄存器添加进去
@@ -43,7 +49,7 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
 
     reg_type: 指定类型（"GR", "OFF", "BAR", "MR", "ALL"）
     """
-    global written_registers, recent_written_registers,recent_written_registers_time
+    global written_registers, recent_written_registers,recent_written_registers_time,recent_written_registers_rely
 
     # 所有寄存器集合
     GR  = [f"GR{i}" for i in range(GR_NUM)]
@@ -60,17 +66,16 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
         "MR": MR,
         "ALL": ALL
     }
-
     if mode == "write":
         for reg in reg_list:
             if reg in ALL and reg not in written_registers:
                 written_registers.add(reg)
+                update_slot_rely(mode="write",reg_list=[reg],slot_rely=slot_rely)
 
     elif mode == "read":
         valid_pool = reg_type_map.get(reg_type)
         if valid_pool is None:
             raise ValueError("不支持的 reg_type，应为 'GR'、'OFF'、'BAR'、'MR'、'ALL'")
-
 
         if not BYPASS_TEST:
             candidates = [
@@ -90,14 +95,27 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL"):
                 ]
 
         if not candidates:
-            return None
-        return random.choice(candidates)
+            return None,[0,0,0]
+        reg = random.choice(candidates) 
+        return reg
 
     else:
         raise ValueError("mode 参数必须是 'write' 或 'read'")
 
+def update_slot_rely(mode = "write",reg_list = ["GR0"] ,slot_rely = [0,0,0]):
+    if mode == "write":
+        for reg in reg_list:
+            recent_written_registers_rely[reg] = slot_rely 
+    else:
+        max_combination = [0, 0, 0]
+        for reg in reg_list:
+            if reg not in recent_written_registers_rely:
+                raise ValueError(f"Register {reg} is not in the written register pool.")
+            rely_values = recent_written_registers_rely[reg]
+            max_combination = [max(max_combination[i], rely_values[i]) for i in range(3)]
+        return max_combination
 
-def update_recent_written_registers(reg_list, ttl, allow_decrease=False,rely_slot = [0,0,0]):
+def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     """
     - 将 reg_list 中寄存器设为 ttl
     - 如果 allow_decrease 为 True，则未出现的寄存器 TTL -= 1
@@ -123,7 +141,6 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False,rely_slo
     for reg in reg_list:
         recent_written_registers[reg] = ttl
         recent_written_registers_time[reg] = 0
-        recent_written_registers_rely[reg] = rely_slot
 
     
 
@@ -163,11 +180,11 @@ def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True,cla_test 
 def nop(slot,times):
     for _ in range(times):
         if slot == 1:
-            enqueue_instruction(slot1_queue, "nop", [get_queue_tail_index(slot1_queue,1), 0, 0])
+            enqueue_instruction(slot1_queue, "nop", [get_queue_tail_index(slot1_queue), 0, 0])
         elif slot == 2:
-            enqueue_instruction(slot2_queue, "nop", [0, get_queue_tail_index(slot2_queue,2), 0])
+            enqueue_instruction(slot2_queue, "nop", [0, get_queue_tail_index(slot2_queue), 0])
         elif slot == 3:
-            enqueue_instruction(slot3_queue, "nop", [0, 0, get_queue_tail_index(slot3_queue,3)])
+            enqueue_instruction(slot3_queue, "nop", [0, 0, get_queue_tail_index(slot3_queue)])
     
 def get_queue_head_index(queue, slot):
     """
@@ -178,11 +195,9 @@ def get_queue_head_index(queue, slot):
         return 1
     return queue[0]["dep"][slot - 1] + 1
 
-def get_queue_tail_index(queue, slot):
+def get_queue_tail_index(queue):
     """
-    获取队列尾部指令在指定槽的依赖编号。
-    若队列为空，返回 0（意味着没有依赖）。
+    获取队列的长度。
+    若队列为空，返回 0。
     """
-    if not queue:
-        return 1
-    return queue[-1]["dep"][slot - 1] + 1
+    return len(queue)
