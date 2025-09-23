@@ -49,7 +49,7 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
 
     reg_type: 指定类型（"GR", "OFF", "BAR", "MR", "ALL"）
     """
-    global written_registers, recent_written_registers,recent_written_registers_time,recent_written_registers_rely
+    global written_registers, recent_written_registers,recent_written_registers_time
 
     # 所有寄存器集合
     GR  = [f"GR{i}" for i in range(GR_NUM)]
@@ -70,7 +70,8 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
         for reg in reg_list:
             if reg in ALL and reg not in written_registers:
                 written_registers.add(reg)
-                update_slot_rely(mode="write",reg_list=[reg],slot_rely=slot_rely)
+
+            update_slot_rely(mode="write",reg_list=[reg],slot_rely=slot_rely)
 
     elif mode == "read":
         valid_pool = reg_type_map.get(reg_type)
@@ -103,9 +104,21 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
         raise ValueError("mode 参数必须是 'write' 或 'read'")
 
 def update_slot_rely(mode = "write",reg_list = ["GR0"] ,slot_rely = [0,0,0]):
+
+    global recent_written_registers_rely
+
     if mode == "write":
         for reg in reg_list:
-            recent_written_registers_rely[reg] = slot_rely 
+            if reg in recent_written_registers_rely:
+                old_slot_rely = recent_written_registers_rely[reg]
+                new_slot_rely = old_slot_rely
+                for i in range(3):
+                    if old_slot_rely[i] < slot_rely[i]:
+                        new_slot_rely[i] = slot_rely[i]
+                recent_written_registers_rely[reg] = new_slot_rely
+            else:
+                recent_written_registers_rely[reg] = slot_rely
+        return [0,0,0]
     else:
         max_combination = [0, 0, 0]
         for reg in reg_list:
@@ -175,11 +188,11 @@ def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True):
 def nop(slot,times):
     for _ in range(times):
         if slot == 1:
-            enqueue_instruction(slot1_queue, "nop", [get_queue_tail_index(slot1_queue), 0, 0])
+            enqueue_instruction(slot1_queue, "nop", [get_queue_tail_index(1), 0, 0])
         elif slot == 2:
-            enqueue_instruction(slot2_queue, "nop", [0, get_queue_tail_index(slot2_queue), 0])
+            enqueue_instruction(slot2_queue, "nop", [0, get_queue_tail_index(2), 0])
         elif slot == 3:
-            enqueue_instruction(slot3_queue, "nop", [0, 0, get_queue_tail_index(slot3_queue)])
+            enqueue_instruction(slot3_queue, "nop", [0, 0, get_queue_tail_index(3)])
     
 def get_queue_head_index(queue, slot):
     """
@@ -190,9 +203,25 @@ def get_queue_head_index(queue, slot):
         return 1
     return queue[0]["dep"][slot - 1] + 1
 
-def get_queue_tail_index(queue):
+def get_queue_tail_index(slot):
     """
     获取队列的长度。
     若队列为空，返回 0。
     """
-    return len(queue)
+    global slot1_queue,slot2_queue,slot3_queue
+    if slot == 1:
+        return len(slot1_queue)
+    elif slot == 2:
+        return len(slot2_queue)
+    elif slot == 3:
+        return len(slot3_queue)
+    else:
+        raise ValueError("slot must be 1,2 or 3")
+
+def print_reg():
+    for reg in recent_written_registers_rely:
+        [s1,s2,s3] = recent_written_registers_rely[reg]
+        print(f"{reg} {s1,s2,s3}")
+
+
+

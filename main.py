@@ -10,13 +10,15 @@ from fpu.fpu import handle_fpu_instr
 from jmp.devide import devide_instr
 from jmp.jmp import check_jmp,START_SIGN,HIGH_ADDR,LOW_ADDR
 from slot1.slot1 import alu_calculate_instr_map,alu_compare_instr_map,mov_instr_map
-from config.config import ClaConfig
+from config.config import ClaConfig,Double_WB_instr
 
 CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
 CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
 
 CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
 
+S1_DOUBLE_WB_INSTR = Double_WB_instr.S1_DOUBLE_WB_INSTR
+S2_DOUBLE_WB_INSTR = Double_WB_instr.S2_DOUBLE_WB_INSTR
 
 slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **alu_calculate_instr_map}
 cla_instr_map = [key for key in slot1_instr_map if key not in CLA_NOT_SUPPORT_SLOT1]
@@ -24,8 +26,8 @@ cla_instr_map = [key for key in slot1_instr_map if key not in CLA_NOT_SUPPORT_SL
 
 
 # 队列
-from global_state.global_state import slot1_queue, slot2_queue, slot3_queue
-from global_state.global_state import get_queue_head_index,return_instr_count
+from global_state.global_state import print_reg, slot1_queue, slot2_queue, slot3_queue
+from global_state.global_state import return_instr_count
 
 from tool.tool import format_imm
 from tool.ram import calc_data_region
@@ -51,17 +53,20 @@ TEMPLATE_FILE_JMP = os.path.join("txt", "start_jmp.s")
 def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
     """判断 entry 是否可以排出，slot 表示当前槽，依赖必须被其他槽满足"""
     d1, d2, d3 = entry["dep"]
-#      s1 = entry["inst"]
-#      print(f"\n\n{slot} dep {s1}")
-#      print(d1,d2,d3)
-#      print(f"{slot} head")
-#      print(s1_head,s2_head,s3_head)
+    s1 = entry["inst"]
+    if False:
+        print(f"\n\n{slot} dep {s1}")
+        print(d1,d2,d3)
+        print(f"{slot} head")
+        print(s1_head,s2_head,s3_head)
+
     if slot == 1:
         return (s2_head >= d2 or s2_head == 0 ) and (s3_head >= d3 or s3_head == 0)
     elif slot == 2:
-        return (s1_head > d1 or s1_head == 0 ) and (s3_head >= d3 or s3_head == 0)
+#          return (s1_head > d1 or s1_head == 0 ) and (s3_head >= d3 or s3_head == 0)
+        return (s1_head >= d1 or s1_head == 0 ) and (s3_head >= d3)
     elif slot == 3:
-        return (s1_head > d1 or s1_head == 0 ) and (s2_head >= d2 or s2_head == 0)
+        return (s1_head >= d1 or s1_head == 0 ) and (s2_head >= d2 or s2_head == 0)
     else:
         raise ValueError("slot 参数必须为 1, 2 或 3")
 
@@ -119,6 +124,7 @@ def main():
 
 
     print(f"\n已生成 {instr_count} 条指令")
+    print_reg()
     if TEST_CLA:
         print(f"\n测试CLA,部分指令不参与测试")
          
@@ -156,15 +162,27 @@ def main():
             s2 = "" 
             s3 = "" 
 
+            s1_pop = False
+            s2_pop = False
+            s3_pop = False
+            s1_slot3_pop = False
+            s1_double_wb = False
+
             if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
                 entry = slot1_queue.pop(0)
                 s1 = entry["inst"]
-                s1_head +=1
+                s1_pop = True
 
                 if s1 in START_SIGN:
                     f.write(f"\n{s1}:\n")
                     total_count = 0
+                    s1_head += 1
                     continue
+
+                #防止双写回寄存器和load槽双写回冲突
+                elif s1.split()[0] in S1_DOUBLE_WB_INSTR:
+                    s1_double_wb = True
+
                 elif s1.endswith(HIGH_ADDR) or s1.endswith(LOW_ADDR):
                     function = s1.split()[2]
                     mov = s1.split()[0]
@@ -187,28 +205,41 @@ def main():
                 else:
                     command_num += 1
 
-            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
+            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2) and not (s1_double_wb and slot2_queue[0]["inst"].split()[0] in S2_DOUBLE_WB_INSTR):
                 entry = slot2_queue.pop(0)
-                s2_head += 1
+                s2_pop = True
                 command_num += 1
                 s2 = entry["inst"]
 
 
             if slot3_queue and can_dequeue(slot3_queue[0], s1_head, s2_head, s3_head, 3):
                 entry = slot3_queue.pop(0)
-                s3_head += 1
+                s3_pop = True
                 command_num += 1
                 s3 = entry["inst"]
-#              else:
-#                  if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
-#                      entry = slot1_queue[0]
-#                      first_part = entry["inst"].split(" ")[0]
-#                      if first_part in cla_instr_map:
-#                          slot1_queue.pop(0)
-#                          command_num += 1
-#                          s3 = entry["inst"]
+            else:
+                if TEST_CLA and slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
+                    entry = slot1_queue[0]
+                    first_part = entry["inst"].split(" ")[0]
+                    if first_part in cla_instr_map:
+                        slot1_queue.pop(0);
+                        s1_slot3_pop = True
+                        command_num += 1
+                        s3 = entry["inst"]
 
+            # 增加排出
+            if s1_pop:
+                 s1_head +=1
+
+            if s2_pop:
+                 s2_head +=1
     
+            if s3_pop:
+                 s3_head +=1
+
+            if s1_slot3_pop:
+                 s1_head +=1
+
             # 这部分用于优化换行,方便手动查看
             # 判断当前指令组是否包含nop
             total_count += 1

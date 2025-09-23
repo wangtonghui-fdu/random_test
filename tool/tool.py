@@ -1,6 +1,5 @@
 # tool.py
 import random
-import struct 
 
 from global_state.global_state import update_slot_rely, update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
@@ -241,9 +240,9 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     slot2_tail = 0
     slot3_tail = 0
     if slot2_wait:
-        slot2_tail = get_queue_tail_index(queue = slot2_queue)
+        slot2_tail = get_queue_tail_index(2)
     if slot3_wait:
-        slot3_tail = get_queue_tail_index(queue = slot3_queue)
+        slot3_tail = get_queue_tail_index(3)
 
     if random_mode != 0 or use_mov:
         imm_hex = format_imm(imm = imm, mode=mode,width=32)
@@ -256,9 +255,9 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,slot2_tail,slot3_tail])
 
         instr = f"movigh {reg} {high_part}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue),slot2_tail,slot3_tail])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(3),slot2_tail,slot3_tail])
 
-        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely = [slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
@@ -267,18 +266,18 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         imm_bits = alu_calculate_instr_map[random_instr]
         insert_data_instr(reg, imm,imm_bits, random_instr, wait_times, slot2_wait, slot3_wait)
 
-        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
 
 def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,slot3_wait = False):
     if slot2_wait:
-        slot2_tail = get_queue_tail_index(queue = slot2_queue)
+        slot2_tail = get_queue_tail_index(3)
     else:
         slot2_tail = 0
     if slot3_wait:
-        slot3_tail = get_queue_tail_index(queue = slot3_queue)
+        slot3_tail = get_queue_tail_index(3)
     else:
         slot3_tail = 0
     if instr in {"addc","addic","subc","subic"}:
@@ -298,9 +297,9 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         insert_data_reg(Rs,imm1,wait_times=2)
 
         instr = f"{instr} {reg} {Rs} {imm2}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue),slot2_tail,slot3_tail])
-        slot1_tail = get_queue_tail_index(slot1_queue)
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),slot2_tail,slot3_tail])
 
+        slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
 
@@ -312,9 +311,9 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         insert_data_reg(Rs1,imm1,wait_times=1)
         insert_data_reg(Rs2,imm2,wait_times=1)
         instr = f"{instr} {reg} {Rs1} {Rs2}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(queue = slot1_queue),slot2_tail,slot3_tail])
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),slot2_tail,slot3_tail])
 
-        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)
 
@@ -323,7 +322,7 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
 
 
 def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32,float = False):
-    if reg1_set :
+    if reg1_set:
         Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
         if Rd == None:
             Rd = select_registers(
@@ -385,13 +384,15 @@ def store_data(data_reg,imm, base_reg = None,bit_width = 32):
 
     if base_reg == None:
         instr = f"storei{bit_width} {Rd} {imm}"
-        reg_list = [Rd]
+#          reg_list = [Rd]
     else:
         instr = f"store{bit_width} {Rd} {Rs} {imm}"
-        reg_list = [Rd,Rs]
+#          reg_list = [Rd,Rs]
 
-    dep_list = update_slot_rely(mode="read",reg_list=reg_list)
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
+#      dep_list = update_slot_rely(mode="read",reg_list=reg_list)
+    slot1_tail = get_queue_tail_index(1)
+    slot2_tail = get_queue_tail_index(2)
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,0])
 
 
 def format_imm(imm, mode="unsigned", width=32, src_width=9):
@@ -519,7 +520,7 @@ def insert_control(num = "0x0001"):
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned")
     instr = f"movg2c {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
     
 def check_control():
     #检查进位是否被设置
@@ -527,6 +528,6 @@ def check_control():
 
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     instr = f"movc2g {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
     insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用
     update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时

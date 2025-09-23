@@ -48,7 +48,7 @@ def insert_movg2g(reg):
 
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
-        slot1_tail = get_queue_tail_index(slot1_queue)
+        slot1_tail = get_queue_tail_index(1)
         update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([Rd], ttl=WAIT_TIMES["movg2g"],allow_decrease=True)  # 设置倒计时
 
@@ -70,9 +70,9 @@ def generate_movigh(mode="ALL"):
     imm16 = generate_imm(bits=16, low_zero=0)
     instr = f"movigl {Rd} {imm16}"
 
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0]) #第二条指令不能和第一条指令插入同一个超长指令字
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0]) #第二条指令不能和第一条指令插入同一个超长指令字
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["movigh"],allow_decrease=True)  # 设置倒计时
 
@@ -98,7 +98,7 @@ def generate_moviglz():
 
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,0,0])
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["moviglz"],allow_decrease=True)  # 设置倒计时
 
@@ -122,7 +122,7 @@ def generate_moviglx():
 
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,0,0])
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["moviglx"],allow_decrease=True)  # 设置倒计时
 
@@ -150,9 +150,9 @@ def generate_movg2c():
     nop(1,5)
     instr = f"movc2g {Rd}"
 
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["movg2g"],allow_decrease=True)  # 设置倒计时
 
@@ -176,7 +176,7 @@ def generate_movg2g():
     dep_list = update_slot_rely(mode = "read",reg_list=[Rs]) #获取依赖
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["movg2g"],allow_decrease=True)  # 设置倒计时
 

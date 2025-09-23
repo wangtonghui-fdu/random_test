@@ -103,9 +103,11 @@ def generate_fpu_3_reg(mode = "fsmul"):
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
 
     instr = f"{mode} {Rd} {Rs} {Rt}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["fsadd"],allow_decrease=True)  # 设置倒计时
+
+    insert_data_reg(Rd,"0x0000")
 
 def generate_fseniv():
     generate_fpu_2_reg("fseinv")
@@ -136,10 +138,11 @@ def generate_fpu_2_reg(mode = "fseinv"):
     Rd,Rs = distribute_reg(reg1_set=False,reg2_set=True,reg1_bits=32,reg2_bits=32,float=True)
 
     instr = f"{mode} {Rd} {Rs}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
     update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["fsadd"],allow_decrease=True)  # 设置倒计时
 
+    insert_data_reg(Rd,"0x0000")
 
 def generate_fseq():
     generate_fpu_compare("fseq")
@@ -161,16 +164,13 @@ def generate_fpu_compare(mode = "fseq"):
 
     random_result = random.randint(0,3)
     if random_result == 0:
-        Rd,Rs = distribute_reg(reg1_set=False,reg2_set=False,reg1_bits=32,reg2_bits=32,float=True)
+        Rs,Rt = distribute_reg(reg1_set=False,reg2_set=False,reg1_bits=32,reg2_bits=32,float=True)
         imm32 = generate_float(32)
         insert_data_reg(Rs,imm32,wait_times=1)
         insert_data_reg(Rs,imm32,wait_times=1)
     else:
-        Rd,Rs = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32,float=True)
+        Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32,float=True)
 
-    instr = f"{mode} {Rd} {Rs}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(slot1_queue),0,0])
-    update_written_registers([Rd], mode="write") #更新已经使用过的寄存器
-    update_recent_written_registers([Rd], ttl=WAIT_TIMES["fsadd"],allow_decrease=True)  # 设置倒计时
+    instr = f"{mode} {Rs} {Rt}"
+    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
     check_control()
-

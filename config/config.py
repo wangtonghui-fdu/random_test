@@ -18,10 +18,10 @@ class TestConfig:
     PACKED_INSTR = True # 开启指令打包
 
     TEST_JMP_CALL = True # 开始控制流测试
-    TEST_JMP_CALL = False 
+#      TEST_JMP_CALL = False 
 
-    TEST_CLA = True # CLA测试
-#      TEST_CLA = False # CLA测试
+#      TEST_CLA = True # CLA测试
+    TEST_CLA = False # CLA测试
 
 class JmpConfig:
     FUNCTION_RUN_TIMES = 1
@@ -188,4 +188,8 @@ class MemoryConfig:
             getattr(MemoryConfig, f"{name}_START"),
             getattr(MemoryConfig, f"{name}_END")
         )
+
+class Double_WB_instr:
+    S1_DOUBLE_WB_INSTR = ["sat64","srl64","sl64","sra64","neg64","mac16","macu16","mac32"] 
+    S2_DOUBLE_WB_INSTR = ["loado16","loado32","loadu8","loadu16","loadu32"]
 

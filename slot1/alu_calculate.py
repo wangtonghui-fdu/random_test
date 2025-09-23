@@ -105,7 +105,7 @@ def generate_alu_reg(mode = "add"):
 
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list = dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers(reg_list=write_Rd, ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
 
@@ -163,7 +163,7 @@ def generate_alu_reg_2(mode = "not"):
     instr = f"{mode} {Rd} {Rs}" 
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers(reg_list=write_Rd, ttl=WAIT_TIMES["not"],allow_decrease=True)  # 设置倒计时
 
@@ -207,7 +207,7 @@ def generate_select():
     dep_list = update_slot_rely(mode="read",reg_list=[Rs,Rt]) #获取寄存器依赖
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
     
@@ -220,7 +220,7 @@ def generate_setc():
 
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,0,0])
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
 
@@ -244,7 +244,7 @@ def generate_bf(mode = "bfext"):
     dep_list = update_slot_rely(mode="read",reg_list=[Rs]) #获取寄存器依赖
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
 def generate_addi(): 
@@ -292,7 +292,7 @@ def generate_alu_imm(mode = "addi"):
     dep_list = update_slot_rely(mode="read",reg_list=[Rs]) #获取寄存器依赖
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list = dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers([Rd], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
 
@@ -337,7 +337,7 @@ def generate_mac(mode = "mac16"):
     instr = f"{mode} {Rd} {Rs} {Rt}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
+    slot1_tail = get_queue_tail_index(1)
     update_written_registers(reg_list=write_Rd, mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
 

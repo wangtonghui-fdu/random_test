@@ -8,7 +8,7 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index,u
 from global_state.global_state import recent_written_registers
 
 
-from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from global_state.global_state import slot2_queue,slot3_queue
 from config.config import RegConfig
 from config.config import TestConfig
 
@@ -33,17 +33,17 @@ MR  = [f"MR{i}" for i in range(MR_NUM)]
 ADDR_RANGE = 16 #地址范围的2进制位数
 OFF_RANGE = 4 #storeo和loado指令的访问步长
 WAIT_TIMES = {
-    "store": 5,
+    "store": 30,
 
-    "storeu": 5,
+    "storeu": 30,
 
-    "storeo": 5,
+    "storeo": 30,
 
-    "storei": 5,
+    "storei": 30,
 
-    "storeui": 5,
+    "storeui": 30,
 
-    "loado" : 5 
+    "loado" : 30 
 }
 #不同访存宽度对应的基地址低位为0的位数
 LOW_ZERO = {
@@ -65,10 +65,11 @@ def generate_store(bit_width):
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
     insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
      
-    slot1_tail = get_queue_tail_index(slot1_queue)
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
+    dep_list = update_slot_rely(mode="read",reg_list=[Rd,Rs])
+
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=dep_list)
 
 
 def generate_storeu(bit_width):
@@ -83,10 +84,14 @@ def generate_storeu(bit_width):
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
 
-    slot1_tail = get_queue_tail_index(slot1_queue)
 
     instr = f"storeu{bit_width} {Rd} {Rs} {imm9}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
+    dep_list = update_slot_rely(mode="read",reg_list=[Rd,Rs])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=dep_list)
+
+    slot3_tail = get_queue_tail_index(3)
+    update_written_registers([Rs], mode="write",slot_rely=[0,0,slot3_tail]) #更新已经使用过的寄存器
+    update_recent_written_registers([Rs], ttl=WAIT_TIMES["storeu"],allow_decrease=True)  # 设置倒计时
 
 def generate_storei(bit_width):
     Rd,_ = distribute_reg()
@@ -98,7 +103,9 @@ def generate_storei(bit_width):
         return None
 
     instr = f"storei{bit_width} {Rd} {imm15}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue)])
+
+    dep_list = update_slot_rely(mode="read",reg_list=[Rd])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=dep_list)
 
 def generate_storeui(bit_width):
     Rd,_ = distribute_reg()
@@ -109,7 +116,7 @@ def generate_storeui(bit_width):
         return None
 
     instr = f"storeui{bit_width} {Rd} {imm15}"
-    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(queue = slot3_queue)])
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(3)])
 
 def generate_store_loado(bit_width,mode = "store"):
     Rd,Rs = distribute_reg()
@@ -150,11 +157,11 @@ def generate_store_loado(bit_width,mode = "store"):
     for _ in range(access_number):
         Rd,_ = distribute_reg()
         instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
-        slot1_tail = get_queue_tail_index(slot1_queue)
-        enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(queue = slot3_queue)])
+        slot1_tail = get_queue_tail_index(1)
+        enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(3)])
 
         #更新写回的寄存器，防止storeo运行时有其他指令修改地址
-        slot3_tail = get_queue_tail_index(slot3_queue)
+        slot3_tail = get_queue_tail_index(3)
         update_written_registers([Rs], mode="write",slot_rely=[0,0,slot3_tail]) #更新已经使用过的寄存器Rs
         update_recent_written_registers([Rs], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
@@ -171,17 +178,17 @@ def generate_store_loado(bit_width,mode = "store"):
         Rd,Rs = distribute_reg(reg1_set=False) #loado指令使用新的寄存器
         insert_data_reg(Rs,immbase,access_number,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
 
-        slot1_tail = get_queue_tail_index(slot1_queue)
-        slot3_tail = get_queue_tail_index(slot3_queue)
+        slot1_tail = get_queue_tail_index(1)
+        slot3_tail = get_queue_tail_index(3);
 
         instr = f"loado{bit_width} {Rd} {Rs} {BAR}"
         for _ in range(access_number):
-            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(queue = slot2_queue),slot3_tail])
+            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(3),slot3_tail])
             update_written_registers([Rd], mode="write") #更新已经使用过的寄存器Rd
             update_recent_written_registers([Rd], ttl=wait_times,allow_decrease=True)
 
             #更新写回的寄存器，防止loado运行时有其他指令修改地址
-            slot2_tail = get_queue_tail_index(slot2_queue)
+            slot2_tail = get_queue_tail_index(2)
             update_written_registers([Rs], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([Rs], ttl=wait_times,allow_decrease=False)
 
