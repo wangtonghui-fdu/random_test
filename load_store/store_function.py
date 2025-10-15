@@ -176,7 +176,7 @@ def generate_store_loado(bit_width,mode = "store"):
 
     if mode == "load":
         Rd,Rs = distribute_reg(reg1_set=False) #loado指令使用新的寄存器
-        insert_data_reg(Rs,immbase,access_number,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
+        insert_data_reg(Rs,immbase,access_number * 5,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
 
         slot1_tail = get_queue_tail_index(1)
         slot3_tail = get_queue_tail_index(3);
@@ -200,5 +200,44 @@ def generate_store_loado(bit_width,mode = "store"):
             
             update_written_registers([OFF], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([OFF], ttl=wait_times,allow_decrease=False)
+    else:
+        Rd,Rs = distribute_reg(reg1_set=False) #loado指令使用新的寄存器
+        insert_data_reg(Rs,immbase,access_number * 5,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
+
+        off = 0
+        base = int(immbase,16)
+        mr = int(immMR,16)
+        bar = int(immBar,16)
+        slot1_tail = get_queue_tail_index(1)
+        slot3_tail = get_queue_tail_index(3);
+        for _ in range(access_number):
+
+            # 处理有符号 9 位二进制数
+            if off & 0x100:  # 如果第9位是1（负数）
+                value = off - 0x200  # 转换为有符号整数
+            else:
+                value = off
+
+            # 切换位数
+            if bit_width == 16:
+                 value = value >> 1
+            elif bit_width == 32:
+                 value = value >> 2
+
+            # 转换为三位十六进制（12位二进制）
+            imm = f"0x{value & 0xfff:03x}"  # 使用 & 0xfff 确保12位表示
+            instr = f"load{bit_width} {Rd} {Rs} {imm}"
+            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,get_queue_tail_index(3),slot3_tail])
+            update_written_registers([Rd], mode="write") #更新已经使用过的寄存器Rd
+            update_recent_written_registers([Rs], ttl=wait_times,allow_decrease=False)
+
+            update_recent_written_registers([Rd], ttl=wait_times,allow_decrease=True)
+
+            if (base + off) > (bar + mr):
+                off = off + int(immOFF,16) - mr
+            elif (base + off) < bar:
+                off = off + int(immOFF,16) + mr
+            else:
+                off = off + int(immOFF,16)
 
 

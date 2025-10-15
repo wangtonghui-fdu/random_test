@@ -1,3 +1,4 @@
+import random
 import sys
 import os
 
@@ -38,6 +39,7 @@ from config.config import TestConfig,JmpConfig
 
 PACKED_INSTR = TestConfig.PACKED_INSTR
 TEST_JMP_CALL = TestConfig.TEST_JMP_CALL
+TEST_BACK_END = TestConfig.BACK_END_TEST
 TEST_CLA = TestConfig.TEST_CLA
 
 #划分时调用的函数的名字
@@ -48,6 +50,7 @@ FINISH_PART = JmpConfig.FINISH_PART
 OUTPUT_DIR = "generate"
 TEMPLATE_FILE = os.path.join("txt", "start.s")
 TEMPLATE_FILE_JMP = os.path.join("txt", "start_jmp.s")
+TEMPLATE_FILE_BACK_END = os.path.join("txt", "start_backend.s")
 
 
 def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
@@ -64,9 +67,9 @@ def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
         return (s2_head >= d2 or s2_head == 0 ) and (s3_head >= d3 or s3_head == 0)
     elif slot == 2:
 #          return (s1_head > d1 or s1_head == 0 ) and (s3_head >= d3 or s3_head == 0)
-        return (s1_head >= d1 or s1_head == 0 ) and (s3_head >= d3)
+        return (s1_head >= d1) and (s3_head >= d3)
     elif slot == 3:
-        return (s1_head >= d1 or s1_head == 0 ) and (s2_head >= d2 or s2_head == 0)
+        return (s1_head >= d1) and (s2_head >= d2)
     else:
         raise ValueError("slot 参数必须为 1, 2 或 3")
 
@@ -98,10 +101,11 @@ def main():
     instr_count = 0  # 重置指令计数器
     while instr_count < count:
         # 每一个地方都要检查是否触发控制流
-        if check_jmp(instr_count,TEST_JMP_CALL):
-            continue
-        handle_slot1_instr(output_name)
-        instr_count = return_instr_count()  # 获取当前指令数量
+        for _ in range(random.randint(1,4)):
+            if check_jmp(instr_count,TEST_JMP_CALL):
+                continue
+            handle_slot1_instr(output_name)
+            instr_count = return_instr_count()  # 获取当前指令数量
 
         if check_jmp(instr_count,TEST_JMP_CALL):
             continue
@@ -136,7 +140,7 @@ def main():
     with open(output_path, "w") as f:
         print("open file to write")
         # 写入模板内容
-        if not TEST_JMP_CALL:
+        if not TEST_JMP_CALL and not TEST_BACK_END:
             if os.path.exists(TEMPLATE_FILE):
                 with open(TEMPLATE_FILE, "r") as start_file:
                     f.write(start_file.read())
@@ -144,6 +148,11 @@ def main():
         elif TEST_JMP_CALL:
             if os.path.exists(TEMPLATE_FILE_JMP):
                 with open(TEMPLATE_FILE_JMP, "r") as start_file:
+                    f.write(start_file.read())
+                    f.write("\n\n")
+        elif TEST_BACK_END:
+            if os.path.exists(TEMPLATE_FILE_BACK_END):
+                with open(TEMPLATE_FILE_BACK_END, "r") as start_file:
                     f.write(start_file.read())
                     f.write("\n\n")
 
@@ -182,6 +191,7 @@ def main():
                 #防止双写回寄存器和load槽双写回冲突
                 elif s1.split()[0] in S1_DOUBLE_WB_INSTR:
                     s1_double_wb = True
+                    command_num += 1
 
                 elif s1.endswith(HIGH_ADDR) or s1.endswith(LOW_ADDR):
                     function = s1.split()[2]
@@ -205,7 +215,8 @@ def main():
                 else:
                     command_num += 1
 
-            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2) and not (s1_double_wb and slot2_queue[0]["inst"].split()[0] in S2_DOUBLE_WB_INSTR):
+            # s1双写回的时候，槽2暂时不放东西
+            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2) and not s1_double_wb:
                 entry = slot2_queue.pop(0)
                 s2_pop = True
                 command_num += 1
