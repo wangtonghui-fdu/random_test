@@ -236,7 +236,7 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         "xor":32,
     }
 
-    random_mode = random.randint(0,3)
+    random_mode = random.randint(0,2)
     slot2_tail = 0
     slot3_tail = 0
     if slot2_wait:
@@ -250,12 +250,16 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         low_bits = imm_hex[4:] 
         high_part = f"0x{high_bits}"
         low_part = f"0x{low_bits}"
+        if high_part != "0x0000":
  
-        instr = f"movigl {reg} {low_part}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,slot2_tail,slot3_tail])
+            instr = f"movigl {reg} {low_part}"
+            enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,slot2_tail,slot3_tail])
 
-        instr = f"movigh {reg} {high_part}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(3),slot2_tail,slot3_tail])
+            instr = f"movigh {reg} {high_part}"
+            enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(3),slot2_tail,slot3_tail])
+        else:
+            instr = f"moviglz {reg} {low_part}"
+            enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,slot2_tail,slot3_tail])
 
         slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely = [slot1_tail,0,0]) #更新已经使用过的寄存器
@@ -394,6 +398,27 @@ def store_data(data_reg,imm, base_reg = None,bit_width = 32):
     slot2_tail = get_queue_tail_index(2)
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,0])
 
+#load某地址的函数
+def load_data(data_reg,imm,base_reg = None,bit_width = 32):
+    Rd = data_reg
+    Rs = base_reg
+
+    if base_reg == None:
+        instr = f"loadi{bit_width} {Rd} {imm}"
+
+    else:
+        instr = f"load{bit_width} {Rd} {Rs} {imm}"
+
+    slot1_tail = get_queue_tail_index(1)
+    slot2_tail = get_queue_tail_index(2)
+    slot3_tail = get_queue_tail_index(3)
+
+    if data_reg != "GR31":
+        update_written_registers(data_reg, mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器
+        update_recent_written_registers(data_reg,ttl=3,allow_decrease=True)  # 设置倒计时
+
+    enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,slot3_tail])
+
 
 def format_imm(imm, mode="unsigned", width=32, src_width=9):
     """
@@ -448,6 +473,8 @@ def format_imm(imm, mode="unsigned", width=32, src_width=9):
 def decompose_imm(imm_hex, mode="add", bit2=11):
     """
     将32位立即数拆分为两个指定位数的立即数，使 imm1 <op> imm2 == imm_int
+    使用insert_data函数时，如果不想用mov指令写入，需要分配成两个立即数的某种运算结果
+    用来丰富指令搭配，顺便测一下bypass
     imm1 始终32位，imm2 只有 bit2 位。
     支持: add/addi, sub/subi, and, or, xor
     """

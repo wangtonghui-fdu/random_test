@@ -17,16 +17,19 @@ class TestConfig:
 
     PACKED_INSTR = True # 开启指令打包
 
-#      TEST_JMP_CALL = True # 开始控制流测试
-    TEST_JMP_CALL = False 
+    TEST_JMP_CALL = True # 开始控制流测试
+#      TEST_JMP_CALL = False 
 
 #      TEST_CLA = True # CLA测试
     TEST_CLA = False # CLA测试
 
-    BACK_END_TEST = False #后端仿真
+    BACK_END_TEST = True  #后端仿真
+#      BACK_END_TEST = False #后端仿真
 
 class JmpConfig:
     FUNCTION_RUN_TIMES = 1
+# 每多少条指令执行一次函数调用(指令多的时候最好不要调到低于500，要不然可能会跑到卡死) 
+    CALL_FREQUENCY = 2000
 
     HIGH_ADDR = "_HIGH_ADDR"
     LOW_ADDR = "_LOW_ADDR"
@@ -154,7 +157,7 @@ class MemoryConfig:
     """
     
     # RAM内存地址范围（32位系统示例）
-#      RAM_START = 0x000A_0000# RAM起始地址
+#      RAM_START = 0x0000_0000# RAM起始地址
     RAM_START = 0x0004_0000# RAM起始地址
     RAM_END   = 0x000B_FFFF# RAM结束地址（1GB容量）
 

@@ -2,6 +2,7 @@ import random
 import re
 
 from tool.tool import select_registers,insert_control 
+from tool.ram import handle_function_range
 from slot1.slot1 import handle_slot1_instr
 from global_state.global_state import recent_written_registers,nop
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
@@ -50,10 +51,10 @@ def handle_jmp_instr(function_name: str,pc):
     jmp_instr_map = {
         "jmp": generate_jmp,
         "sjmp": generate_sjmp,
-        "jc": generate_jc,
-        "sjc": generate_sjc,
-        "jnc": generate_jnc,
-        "sjnc": generate_sjnc,
+#          "jc": generate_jc,
+#          "sjc": generate_sjc,
+#          "jnc": generate_jnc,
+#          "sjnc": generate_sjnc,
 #          "jmpr": generate_jmpr,
 #          "sjmpr": generate_sjmpr,
     }
@@ -97,6 +98,7 @@ def handle_jmp_instr(function_name: str,pc):
         else:
             choices = [key for key in ret_instr_map.keys() if key not in CLA_NOT_SUPPORT_RET]
         # 随机选择一个指令并执行
+        handle_function_range(function_name=part_name,is_ret=True)
         ret_instr_map[random.choice(choices)]()
     
     elif function_name.startswith(FUNCTION_PART) or function_name in [MAIN_PART,START_PART,FINISH_PART]:
@@ -109,6 +111,7 @@ def handle_jmp_instr(function_name: str,pc):
         slot2_tail = get_queue_tail_index(2)
         slot3_tail = get_queue_tail_index(3)
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail],is_instr=False)
+        handle_function_range(function_name=function_name,is_ret=False)
         START_SIGN[function_name] = pc
     
     elif function_name.startswith("call_"):
@@ -235,6 +238,7 @@ def generate_call_function(functionName,mode = "call"):
         instr = f"{mode} {Rd}"
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
 
+    # 产生延迟槽使用的指令 
     if mode in ["call","callr"]:
         for _ in range(2):
             handle_slot1_instr(instr_name="random")
@@ -242,7 +246,7 @@ def generate_call_function(functionName,mode = "call"):
 
 def check_jmp(instr_count,test_jmp):
     if test_jmp:
-        for _ in range(2):
+        for _ in range(4):
             point_name,set_point = check_and_mark_point(instr_count)
             if set_point:
                 pc = (instr_count + 1)* 4 + BASE_PC

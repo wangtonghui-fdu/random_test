@@ -1,6 +1,8 @@
 import random
+import re
 from typing import Tuple
 from config.config import JmpConfig
+from tool.ram import STACK_RANGE_DICT, add_function_range, generate_memory_imm
 
 # ======================
 # 全局宏定义
@@ -16,6 +18,8 @@ FUNCTION = JmpConfig.FUNCTION
 FUNCTION_NAMES = [f"{FUNCTION_PART}_{name}" for name in FUNCTION]
 
 FUNCTION_RUN_TIMES = JmpConfig.FUNCTION_RUN_TIMES
+
+CALL_FREQUENCY = JmpConfig.CALL_FREQUENCY
 
 # 内存布局顺序（可在此处修改）
 # 选项: "start", "finish", "main", "function"
@@ -35,7 +39,7 @@ FUNCTION_MAX_PERCENT = JmpConfig.FUNCTION_MAX_PERCENT    # 每个函数最大占
 FUNCTION_TOTAL_MAX_PERCENT = JmpConfig.FUNCTION_TOTAL_MAX_PERCENT
 
 # ======================;
-# 核心函数1：生成指令映射
+# 生成指令映射
 # ======================
 
 def devide_instr(instr_num: int):
@@ -101,6 +105,8 @@ def devide_instr(instr_num: int):
     if remaining_function > 0:
         function_sizes[FUNCTION_NAMES[-1]] += remaining_function
     
+    # 给每个函数分配栈空间
+    allocate_stack()
     # 7. 计算索引（按照内存布局顺序）
     current_index = 0
     
@@ -126,44 +132,42 @@ def devide_instr(instr_num: int):
                     instruction_map[f"{name}_end"] = current_index + size - 1
                     current_index += size
     
-    # 8. 在main部分生成调用点（按顺序排列）
-    main_start = instruction_map[MAIN_PART]
-    main_end = instruction_map[f"{MAIN_PART}_end"]
-    main_size = main_end - main_start + 1
-    
-    # 确保每个函数至少有一个调用点
-    call_points = []  # 存储所有调用点（索引，函数名）
-    
-    # 为每个函数生成第一个调用点
-    for name in FUNCTION_NAMES:
-        if name in instruction_map:  # 只考虑存在的函数
-            # 在main部分随机位置生成调用点
-            call_index = random.randint(main_start, main_end)
-            call_points.append((call_index, name))
-    
-    # 添加额外的调用点
-    max_extra_calls = min(main_size // 10, len(FUNCTION_NAMES) * FUNCTION_RUN_TIMES)
-    for _ in range(max_extra_calls):
-        name = random.choice(FUNCTION_NAMES)
-        if name in instruction_map:  # 只考虑存在的函数
-            call_index = random.randint(main_start, main_end)
-            call_points.append((call_index, name))
+
+    # 8. 在所有段中生成函数调用点（main + 各函数段）
+
+    call_host_sections = []
+    for key in instruction_map:
+        if not key.endswith("_end") and key not in [START_PART, FINISH_PART]:
+            section_start = instruction_map[key]
+            section_end = instruction_map[f"{key}_end"]
+            call_host_sections.append((key, section_start, section_end))
+
+    defined_functions = []
+    call_points = []
+
+    for section_name, section_start, section_end in call_host_sections:
+        max_calls = max(3, (section_end - section_start + 1) // CALL_FREQUENCY)
+        num_calls = random.randint(3, max_calls)
+
+        for _ in range(num_calls):
+            # 只能调用已定义过的函数，且不能调用自己
+            candidates = [f for f in defined_functions if f != section_name]
+            if candidates:
+                target_func = random.choice(candidates)
+                call_index = random.randint(section_start, section_end)
+                call_points.append((call_index, target_func))
+
+        if section_name in FUNCTION_NAMES:
+            defined_functions.append(section_name)
     
     # 按指令索引排序调用点
-    call_points.sort(key=lambda x: x[0])
-    
-    # 为每个调用点分配唯一名称并存储到instruction_map
-    call_count = {}
-    for _, (call_index, name) in enumerate(call_points):
-        # 更新调用计数
-        call_count[name] = call_count.get(name, 0) + 1
-        
-        # 为第一个调用点使用简单名称
-        if call_count[name] == 1:
+    call_counts = {}
+    for call_index, name in sorted(call_points, key=lambda x: x[0]):
+        call_counts[name] = call_counts.get(name, 0) + 1
+        if call_counts[name] == 1:
             key = f"call_{name}"
         else:
-            key = f"call_{name}_{call_count[name]}"
-        
+            key = f"call_{name}_{call_counts[name]}"
         instruction_map[key] = call_index
     
     # 打印开始和结束部分（调试用）
@@ -176,6 +180,7 @@ def check_and_mark_point(instr_num: int) -> Tuple[str, bool]:
     """
     检查当前指令数是否超过某个点，找出所有被超过的点中指令索引最小的点，
     标记为已使用并返回该点名称和True
+    这个函数是在产生指令的过程中，插入各种标志位用的
     
     参数:
         instr_num: 当前指令数
@@ -224,6 +229,20 @@ def check_and_mark_point(instr_num: int) -> Tuple[str, bool]:
     
     # 返回点名称和触发标志
     return point_name, True
+
+# ======================
+# 分配每一个函数的内存空间，用来保留信息
+# ======================
+def allocate_stack():
+    """
+    分配内存空间用，目前指令生成器暂时不使用sp管理空间，后续可以引入这个操作
+    """
+    for name in FUNCTION_NAMES:
+    # 随机生成需要存入栈的寄存器数量 
+        reg_num = random.randint(1,5)
+        imm_begin,_ = generate_memory_imm(bit_width=32,low_zero=2,need_base=True,imm_width=0,MR=(reg_num - 1) * 4)
+        imm_begin = int(imm_begin,16)
+        add_function_range(function_name=name,num_range=(imm_begin,imm_begin),reg_num = reg_num)
 
 # ======================
 # 内置调试函数：打印开始和结束部分信息

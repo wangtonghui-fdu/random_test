@@ -56,17 +56,10 @@ TEMPLATE_FILE_BACK_END = os.path.join("txt", "start_backend.s")
 def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
     """判断 entry 是否可以排出，slot 表示当前槽，依赖必须被其他槽满足"""
     d1, d2, d3 = entry["dep"]
-    s1 = entry["inst"]
-    if False:
-        print(f"\n\n{slot} dep {s1}")
-        print(d1,d2,d3)
-        print(f"{slot} head")
-        print(s1_head,s2_head,s3_head)
 
     if slot == 1:
         return (s2_head >= d2 or s2_head == 0 ) and (s3_head >= d3 or s3_head == 0)
     elif slot == 2:
-#          return (s1_head > d1 or s1_head == 0 ) and (s3_head >= d3 or s3_head == 0)
         return (s1_head >= d1) and (s3_head >= d3)
     elif slot == 3:
         return (s1_head >= d1) and (s2_head >= d2)
@@ -79,6 +72,9 @@ def main():
         sys.exit(1)
 
     output_name = sys.argv[1]
+
+# 这段代码是分配内存区的，因为芯片上指令和数据使用的是一块RAM
+# 所以在生成指令之前，要先计算占用内存大小，然后数据访问要避开这一块
     try:
         count= int(sys.argv[2])
         DATA_BLOCK["RAM"] = calc_data_region(count)
@@ -94,8 +90,11 @@ def main():
     except ValueError:
         print("错误：数量必须是整数")
         sys.exit(1)
+# 这里是分配函数空间的指令，如果要测试 
     if TEST_JMP_CALL:
          devide_instr(count)
+
+
 
     # === 生成每一轮指令，并写入队列 ===
     instr_count = 0  # 重置指令计数器
@@ -165,6 +164,7 @@ def main():
         s1_head = 0
         s2_head = 0
         s3_head = 0
+        function_now = " "
 
         while slot1_queue or slot2_queue or slot3_queue:
             s1 = "" 
@@ -184,6 +184,7 @@ def main():
 
                 if s1 in START_SIGN:
                     f.write(f"\n{s1}:\n")
+                    function_now = f"{s1}"
                     total_count = 0
                     s1_head += 1
                     continue
@@ -266,14 +267,16 @@ def main():
                     # nop序列刚结束，检查是否需要换行
                     if total_count >= 4:
                         f.write("\n")  # 写入换行符
-                        f.write("#pc = 0x{:08X}\n".format(pc))  # 写入8位十六进制地址
+                        # 写入8位十六进制地址
+                        f.write(f"#pc = 0x{pc:08X} {function_now}\n")
                         total_count = 0
                     in_nop_sequence = False
                 else:
                     # 正常非nop指令
                     if total_count >= 4:
                         f.write("\n")
-                        f.write("#pc = 0x{:08X}\n".format(pc))  # 写入8位十六进制地址
+                        # 写入8位十六进制地址
+                        f.write(f"#pc = 0x{pc:08X} {function_now}\n")
                         total_count = 0
             if PACKED_INSTR:
                 f.write(f"{s1}|{s2}|{s3}\n")

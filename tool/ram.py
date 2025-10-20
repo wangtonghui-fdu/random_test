@@ -1,16 +1,61 @@
 # 假设宏定义如下（使用十六进制形式）
 import random
+import math
 from config.config import MemoryConfig
+from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from tool.tool import enqueue_instruction, insert_data_reg,update_recent_written_registers,recent_written_registers,distribute_reg
+from tool.tool import get_queue_tail_index
 
 RAM_START = MemoryConfig.RAM_START
 RAM_END = MemoryConfig.RAM_END
 
 BANK_NUM = MemoryConfig.BANK_NUM
 DATA_BLOCK_SIZE = MemoryConfig.DATA_BLOCK_SIZE
+
+
 DATA_BLOCK = {
     "FLASH": [MemoryConfig.PERIPH_START, MemoryConfig.PERIPH_END],
     "RAM": (0,0),
 }
+
+
+# 全局字典（初始为空）
+STACK_RANGE_DICT = {}
+STACK_REG_DICT = {}
+
+def add_function_range(function_name: str, num_range: tuple,reg_num = 1) -> None:
+    """
+    将函数名和对应的数字区间写入全局字典 STACK_RANGE_DICT
+    
+    Args:
+        function_name: 函数名称（字符串）
+        num_range: 数字区间（元组，如 (start, end)）
+    """
+    global STACK_RANGE_DICT  # 声明操作全局变量
+    STACK_RANGE_DICT[function_name] = num_range
+    STACK_REG_DICT[function_name] = reg_num
+
+def handle_function_range(function_name,is_ret = False):
+    if function_name in STACK_RANGE_DICT:
+        begin_addr= STACK_RANGE_DICT[function_name][0]
+        reg_num = STACK_REG_DICT[function_name]
+
+        if not is_ret:
+            _,Rs = distribute_reg()
+            insert_data_reg(Rs,begin_addr,5)
+            instr = f"store32 GR31 {Rs} 0x000"
+            slot1_tail = get_queue_tail_index(1)
+            slot2_tail = get_queue_tail_index(2)
+            slot3_tail = get_queue_tail_index(3)
+            enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
+        else:
+            _,Rs = distribute_reg()
+            insert_data_reg(Rs,begin_addr,5)
+            instr = f"load32 GR31 {Rs} 0x000"
+            slot1_tail = get_queue_tail_index(1)
+            slot2_tail = get_queue_tail_index(2)
+            slot3_tail = get_queue_tail_index(3)
+            enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
 
 def calc_data_region(instruction_count: int):
     """
@@ -37,40 +82,74 @@ def calc_data_region(instruction_count: int):
 
     return data_start_addr, data_end_addr
 
-def generate_memory_imm(bit_width, low_zero = 0,need_base=True,imm_width=9,MR = 0):
+def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0):
+    """
+    分配地址空间给加载/存储指令用，因为是随机测试器，不用sp指针分配内存空间
+    后续可以考虑引入用sp分配内存的版本
+    
+    Args:
+        bit_width: 加载存储指令的bit长度
+        low_zero: 低几位为0
+        imm_width: 立即数位数
+        immMR: MR大小，loado指令和storeo指令防止内存访问越界,也可以用来分配一段内存空间
+    """
+
     # 获取地址范围
-    if DATA_BLOCK["RAM"] == (0,0):
+    if DATA_BLOCK["RAM"] == (0, 0):
         addr_start, addr_end = DATA_BLOCK["FLASH"]
     else:
         addr_start, addr_end = DATA_BLOCK["RAM"]
 
-    # 生成 imm_base，并确保其低位有 low_zero 个 0
-    imm_base = 0
-    imm = 0
-    # 只有在需要基地址时才生成 
-    if need_base == True:
-        imm_base = random.randint(addr_start, addr_end - 2 * MR)
-        imm_base = (imm_base >> low_zero) << low_zero  # 强制低位清零
-        # 生成二进制立即数 imm
-        imm = random.randint(0, 2 ** imm_width - 1)
+    # 最大尝试次数（避免无限循环）
+    max_attempts = 1000
+    attempts = 0
+    offset = 0  # 需要在此处定义 offset
 
-    # 检查是否在有效范围内
-    offset = 0 
-    if bit_width == 8:
-        offset = 0 
-    elif bit_width == 16:
-        offset = 1
-    elif bit_width == 32:
-        offset = 2 
+#      计算偏移量（根据 bit_width）
+    if bit_width in (8, 16, 32):  # 确保 bit_width 是合法值
+        offset = int(math.log2(bit_width // 8))
+    else:
+        raise ValueError("bit_width 必须是 8、16 或 32")
 
-    while imm_base + (imm << offset) > addr_end or imm_base + (imm << offset) < addr_start:
-        if need_base == True:
-            imm = random.randint(0, 2 ** imm_width - 1)  
+    while attempts < max_attempts:
+        attempts += 1
+
+        # 生成 imm_base，并确保其低位有 low_zero 个 0
+        imm_base = 0
+        imm = 0
+        if need_base:
+            imm_base = random.randint(addr_start, addr_end - 2 * MR)
+            imm_base = (imm_base >> low_zero) << low_zero  # 强制低位清零
+            imm = random.randint(0, 2 ** imm_width - 1)
         else:
+            # 不需要基地址时，imm_base 固定为 0
+            imm_base = 0
+
             if addr_start >> offset > 2 ** imm_width - 1:
-                return "0x0000","0x0000" 
-            imm = random.randint((addr_start >> offset), min((addr_end >> offset), 2 ** imm_width - 1))  
+                return "0x0000","0x0000"
 
-    return f"0x{imm_base:X}", f"0x{imm:0{(imm_width + 3) // 4}X}"
+        # 计算最终地址
+        final_addr = imm_base + (imm << offset)
+        # mr = memory renge，相对于分配内存段的范围
+        final_addr_mr = imm_base + (imm << offset) + MR
 
+        # 检查是否越界（主内存范围）
+        if not (final_addr_mr <= addr_end and final_addr >= addr_start):
+            continue  # 越界，重新生成
 
+        # 仅当 STACK_RANGE_DICT 非空时检查栈冲突
+        if STACK_RANGE_DICT:  # 字典非空时进入检查
+            conflict_with_stack = False
+            for stack_start, stack_end in STACK_RANGE_DICT.values():
+                if stack_start <= final_addr <= stack_end or stack_start <= final_addr_mr <= stack_end:
+                    conflict_with_stack = True
+                    break
+
+            if conflict_with_stack:
+                continue  # 冲突，重新生成
+
+        # 通过所有检查，返回结果
+        return f"0x{imm_base:X}", f"0x{imm:0{(imm_width + 3) // 4}X}"
+
+    # 超过最大尝试次数仍未找到合法地址（理论上不应发生）
+    raise ValueError("无法生成合法的内存地址，请检查输入参数或内存范围配置")

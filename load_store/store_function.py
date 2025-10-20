@@ -120,7 +120,6 @@ def generate_storeui(bit_width):
 
 def generate_store_loado(bit_width,mode = "store"):
     Rd,Rs = distribute_reg()
-    #给Rs寄存器赋地址基值;
     low_zero = LOW_ZERO[bit_width]  #低位为0的数
 
     immOFF = "0x0000" 
@@ -149,6 +148,7 @@ def generate_store_loado(bit_width,mode = "store"):
     OFF = f"OFF{register_number}" 
     MR = f"MR{register_number}" 
 
+    #给Rs寄存器赋地址基值;
     insert_data_reg(Rs,immbase,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
     insert_data_reg(BAR,immBar,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
     insert_data_reg(MR,immMR,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
@@ -190,7 +190,7 @@ def generate_store_loado(bit_width,mode = "store"):
             #更新写回的寄存器，防止loado运行时有其他指令修改地址
             slot2_tail = get_queue_tail_index(2)
             update_written_registers([Rs], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
-            update_recent_written_registers([Rs], ttl=wait_times,allow_decrease=False)
+            update_recent_written_registers([Rs], ttl=access_number * 5,allow_decrease=False)
 
             update_written_registers([BAR], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([BAR], ttl=wait_times,allow_decrease=False)
@@ -200,7 +200,9 @@ def generate_store_loado(bit_width,mode = "store"):
             
             update_written_registers([OFF], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器Rs
             update_recent_written_registers([OFF], ttl=wait_times,allow_decrease=False)
-    else:
+"""
+暂时不使用这部分
+    elif None:
         Rd,Rs = distribute_reg(reg1_set=False) #loado指令使用新的寄存器
         insert_data_reg(Rs,immbase,access_number * 5,slot2_wait=False,slot3_wait=False,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
 
@@ -239,5 +241,4 @@ def generate_store_loado(bit_width,mode = "store"):
                 off = off + int(immOFF,16) + mr
             else:
                 off = off + int(immOFF,16)
-
-
+"""
