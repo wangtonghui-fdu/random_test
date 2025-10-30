@@ -134,7 +134,8 @@ def generate_loadi(bit_width):
 
     instr = f"loadi{bit_width} {Rd} {imm15}"
 
-    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,0,0])
+    slot3_tail = get_queue_tail_index(3)
+    enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[0,0,slot3_tail])
     slot2_tail = get_queue_tail_index(2)
     update_written_registers([Rd], mode="write",slot_rely=[0,slot2_tail,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["load"],allow_decrease=True)  # 设置倒计时

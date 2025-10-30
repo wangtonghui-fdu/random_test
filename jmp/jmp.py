@@ -51,16 +51,16 @@ def handle_jmp_instr(function_name: str,pc):
     jmp_instr_map = {
         "jmp": generate_jmp,
         "sjmp": generate_sjmp,
-#          "jc": generate_jc,
-#          "sjc": generate_sjc,
-#          "jnc": generate_jnc,
-#          "sjnc": generate_sjnc,
+        "jc": generate_jc,
+        "sjc": generate_sjc,
+        "jnc": generate_jnc,
+        "sjnc": generate_sjnc,
 #          "jmpr": generate_jmpr,
 #          "sjmpr": generate_sjmpr,
     }
     
     call_instr_map = {
-        "call": generate_call,
+#          "call": generate_call,
         "scall": generate_scall,
 #          "callr": generate_callr,
 #          "scallr": generate_scallr,
@@ -85,12 +85,14 @@ def handle_jmp_instr(function_name: str,pc):
         jmp_instr_map[random.choice(choices)](MAIN_PART)
 
     elif function_name == FINISH_END or function_name == MAIN_END:
-        print("处理 {function_name}")
+        if JMP_DEBUG:
+            print("处理 {function_name}")
 
     elif function_name.endswith("_end"):
         # 执行 *_end 相关操作
         part_name = function_name.replace("_end", "")
-        print(f"处理结束部分: {part_name}")
+        if JMP_DEBUG:
+            print(f"处理结束部分: {part_name}")
 
         # 使用 ret_instr_map
         if not TEST_CLA:
@@ -252,6 +254,7 @@ def check_jmp(instr_count,test_jmp):
                 pc = (instr_count + 1)* 4 + BASE_PC
                 pc = f"0x{pc:08X}"
                 handle_jmp_instr(point_name,pc)
-                print(f"{point_name},{instr_count}")
+                if JMP_DEBUG:
+                    print(f"{point_name},{instr_count}")
                 return True
         return False

@@ -1,9 +1,11 @@
 # 假设宏定义如下（使用十六进制形式）
+# 处理指令寄存器和内存分配的函数(可能要针对不同芯片进行修改)
+
 import random
 import math
 from config.config import MemoryConfig
-from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
-from tool.tool import enqueue_instruction, insert_data_reg,update_recent_written_registers,recent_written_registers,distribute_reg
+from global_state.global_state import slot2_queue,slot3_queue
+from tool.tool import enqueue_instruction, insert_data_reg,distribute_reg
 from tool.tool import get_queue_tail_index
 
 RAM_START = MemoryConfig.RAM_START
@@ -23,6 +25,7 @@ DATA_BLOCK = {
 STACK_RANGE_DICT = {}
 STACK_REG_DICT = {}
 
+# 为每个函数分配一块内存，模拟调用函数的时候的存储临时数据栈
 def add_function_range(function_name: str, num_range: tuple,reg_num = 1) -> None:
     """
     将函数名和对应的数字区间写入全局字典 STACK_RANGE_DICT
@@ -35,6 +38,7 @@ def add_function_range(function_name: str, num_range: tuple,reg_num = 1) -> None
     STACK_RANGE_DICT[function_name] = num_range
     STACK_REG_DICT[function_name] = reg_num
 
+# 处理分配内存的函数，把部分寄存器（主要是GR31）的值存入地址中,但是还需要扩展
 def handle_function_range(function_name,is_ret = False):
     if function_name in STACK_RANGE_DICT:
         begin_addr= STACK_RANGE_DICT[function_name][0]
@@ -57,6 +61,7 @@ def handle_function_range(function_name,is_ret = False):
             slot3_tail = get_queue_tail_index(3)
             enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
 
+# 根据指令数量，确定有指令占用了哪些ram块 
 def calc_data_region(instruction_count: int):
     """
     根据指令数量计算被指令占用的块数，并返回允许 data 存放的地址范围（首尾地址）
@@ -82,6 +87,7 @@ def calc_data_region(instruction_count: int):
 
     return data_start_addr, data_end_addr
 
+# 产生store用的地址，地址使用范围在ram的区间，同时避开函数的保留栈
 def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0):
     """
     分配地址空间给加载/存储指令用，因为是随机测试器，不用sp指针分配内存空间
@@ -105,11 +111,14 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
     attempts = 0
     offset = 0  # 需要在此处定义 offset
 
-#      计算偏移量（根据 bit_width）
+    # 计算偏移量（根据 bit_width）
     if bit_width in (8, 16, 32):  # 确保 bit_width 是合法值
         offset = int(math.log2(bit_width // 8))
     else:
         raise ValueError("bit_width 必须是 8、16 或 32")
+
+    imm_base = 0
+    imm = 0
 
     while attempts < max_attempts:
         attempts += 1
@@ -124,14 +133,15 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
         else:
             # 不需要基地址时，imm_base 固定为 0
             imm_base = 0
-
+            imm = random.randint(0, 2 ** imm_width - 1)
             if addr_start >> offset > 2 ** imm_width - 1:
                 return "0x0000","0x0000"
 
         # 计算最终地址
         final_addr = imm_base + (imm << offset)
         # mr = memory renge，相对于分配内存段的范围
-        final_addr_mr = imm_base + (imm << offset) + MR
+        final_addr_mr = imm_base + MR
+        start_addr_mr = imm_base - MR
 
         # 检查是否越界（主内存范围）
         if not (final_addr_mr <= addr_end and final_addr >= addr_start):
@@ -141,9 +151,13 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
         if STACK_RANGE_DICT:  # 字典非空时进入检查
             conflict_with_stack = False
             for stack_start, stack_end in STACK_RANGE_DICT.values():
-                if stack_start <= final_addr <= stack_end or stack_start <= final_addr_mr <= stack_end:
+                if stack_start <= final_addr <= stack_end:
                     conflict_with_stack = True
                     break
+                if MR !=0:
+                    if max(stack_start, start_addr_mr) <= min(stack_end, final_addr_mr):
+                        conflict_with_stack = True
+                        break
 
             if conflict_with_stack:
                 continue  # 冲突，重新生成
@@ -152,4 +166,4 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
         return f"0x{imm_base:X}", f"0x{imm:0{(imm_width + 3) // 4}X}"
 
     # 超过最大尝试次数仍未找到合法地址（理论上不应发生）
-    raise ValueError("无法生成合法的内存地址，请检查输入参数或内存范围配置")
+    raise ValueError(f"无法生成合法的内存地址，请检查输入参数或内存范围配置\n base = {imm_base} imm = {imm}")

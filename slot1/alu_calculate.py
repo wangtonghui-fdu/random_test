@@ -321,14 +321,11 @@ def generate_mac(mode = "mac16"):
     Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
     if mode == "mac16" or mode == "macu16":
         # 这里要求Rd有值，所以设置为read
-        Rd,Rd1 = select_pairs(mode="read",used_regs=written_registers)
+        Rd,Rd1 = select_pairs(mode="rw",used_regs=written_registers)
 
         write_Rd = [Rd,Rd1]
     else:
-        Rd = update_written_registers([],"read","GR")  # 读取一个通用寄存器
-        if Rd is None:
-            generate_movigh("GR")
-            Rd= update_written_registers([],"read","GR")  # 读取一个通用寄存器
+        Rd,_ = select_pairs(mode="rw",used_regs=written_registers)
 
         write_Rd = [Rd]
 

@@ -4,7 +4,8 @@ import random
 from tool.tool import generate_imm
 from tool.tool import distribute_reg,insert_data_reg,select_registers
 from tool.ram import generate_memory_imm
-from global_state.global_state import enqueue_instruction,get_queue_tail_index,update_recent_written_registers,update_written_registers,update_slot_rely
+from slot1.slot1 import handle_slot1_instr
+from global_state.global_state import enqueue_instruction,get_queue_tail_index,update_recent_written_registers,update_written_registers,update_slot_rely,get_last_written_registers
 from global_state.global_state import recent_written_registers
 
 
@@ -14,6 +15,10 @@ from config.config import TestConfig
 
 #测试规模
 TEST_SCALE = not TestConfig.EXPANDED_TEST_SCOPE
+BYPASS_TEST = TestConfig.INCREASE_BYPASS_TEST
+
+# 1/2随机开启BYPASS_TEST 
+BYPASS_TEST_RANDOM = 1
 
 # 所有寄存器集合
 
@@ -64,7 +69,13 @@ def generate_store(bit_width):
     #偏移量
     immbase,imm9 = generate_memory_imm(bit_width=bit_width,low_zero=low_zero)
     insert_data_reg(Rs,immbase,WAIT_TIMES["store"],slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR,use_mov=TEST_SCALE)  #将地址基值存入Rs寄存器
-     
+
+    # BYPASS_TEST 随机计算指令，增加数据相关性
+    if BYPASS_TEST:
+        random_test= random.randint(1,BYPASS_TEST_RANDOM)
+        if random_test == 1:
+            handle_slot1_instr("random_calculate")
+            Rd = get_last_written_registers(slot=1)
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
     dep_list = update_slot_rely(mode="read",reg_list=[Rd,Rs])
@@ -84,6 +95,13 @@ def generate_storeu(bit_width):
     #偏移量
     imm9 = generate_imm(bits=9, low_zero=0)
 
+    # BYPASS_TEST 随机计算指令，增加数据相关性
+    if BYPASS_TEST:
+        random_test= random.randint(1,BYPASS_TEST_RANDOM)
+        if random_test == 1:
+            handle_slot1_instr("random_calculate")
+            Rd = get_last_written_registers(slot=1)
+
 
     instr = f"storeu{bit_width} {Rd} {Rs} {imm9}"
     dep_list = update_slot_rely(mode="read",reg_list=[Rd,Rs])
@@ -102,6 +120,14 @@ def generate_storei(bit_width):
     if imm15 == "0x0000":
         return None
 
+    if BYPASS_TEST:
+        random_test= random.randint(1,BYPASS_TEST_RANDOM)
+        if random_test == 1:
+            handle_slot1_instr("random_calculate")
+            Rd = get_last_written_registers(slot=1)
+        else:
+            Rd,_ = distribute_reg()
+
     instr = f"storei{bit_width} {Rd} {imm15}"
 
     dep_list = update_slot_rely(mode="read",reg_list=[Rd])
@@ -115,6 +141,12 @@ def generate_storeui(bit_width):
     if imm15 == None:
         return None
 
+    if BYPASS_TEST:
+        random_test= random.randint(1,BYPASS_TEST_RANDOM)
+        if random_test == 1:
+            handle_slot1_instr("random_calculate")
+            Rd = get_last_written_registers(slot=1)
+
     instr = f"storeui{bit_width} {Rd} {imm15}"
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[0,0,get_queue_tail_index(3)])
 
@@ -126,11 +158,11 @@ def generate_store_loado(bit_width,mode = "store"):
     while int(immOFF,16)== 0:  #确保偏移量不为0
         immOFF = generate_imm(bits=OFF_RANGE, low_zero=low_zero)
 
-    access_number = random.randint(3, 20)
+    access_number = random.randint(3, 10)
     wait_times = access_number * 3
     numMR = access_number * int(immOFF,16)
     immMR = hex(numMR)
-    immbase = generate_memory_imm(bit_width=bit_width,low_zero=low_zero,MR=numMR)[0]
+    immbase,_ = generate_memory_imm(bit_width=bit_width,low_zero=low_zero,MR=numMR)
 
     
     #偏移量
@@ -155,7 +187,15 @@ def generate_store_loado(bit_width,mode = "store"):
     insert_data_reg(OFF,immOFF,wait_times,slot2_wait=WAIT_INSTR,slot3_wait=WAIT_INSTR)
 
     for _ in range(access_number):
-        Rd,_ = distribute_reg()
+        # BYPASS_TEST 随机计算指令，增加数据相关性
+        if BYPASS_TEST:
+            random_test= random.randint(1,BYPASS_TEST_RANDOM)
+            if random_test == 1:
+                handle_slot1_instr("random_calculate")
+                Rd = get_last_written_registers(slot=1)
+            else:
+                Rd,_ = distribute_reg()
+
         instr = f"storeo{bit_width} {Rd} {Rs} {BAR}"
         slot1_tail = get_queue_tail_index(1)
         enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,get_queue_tail_index(3)])

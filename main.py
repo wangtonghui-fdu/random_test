@@ -4,20 +4,24 @@ import os
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+# 产生三个槽指令的函数(为了命名方便，这里是从1开始命名槽，1对应前端的0)
 from slot1.slot1 import handle_slot1_instr
+from slot1.slot1 import alu_calculate_instr_map,alu_compare_instr_map,mov_instr_map
 from load_store.load_store import handle_slot2_instr
 from load_store.load_store import handle_slot3_instr
 from fpu.fpu import handle_fpu_instr 
+
+# devide_instr 函数用于分配指令空间，划分函数和函数调用点
 from jmp.devide import devide_instr
 from jmp.jmp import check_jmp,START_SIGN,HIGH_ADDR,LOW_ADDR
-from slot1.slot1 import alu_calculate_instr_map,alu_compare_instr_map,mov_instr_map
 from config.config import ClaConfig,Double_WB_instr
 
+# 是否启动CLA测试的定义
 CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
 CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
-
 CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
 
+# 暂时屏蔽双写回的函数打
 S1_DOUBLE_WB_INSTR = Double_WB_instr.S1_DOUBLE_WB_INSTR
 S2_DOUBLE_WB_INSTR = Double_WB_instr.S2_DOUBLE_WB_INSTR
 
@@ -41,6 +45,7 @@ PACKED_INSTR = TestConfig.PACKED_INSTR
 TEST_JMP_CALL = TestConfig.TEST_JMP_CALL
 TEST_BACK_END = TestConfig.BACK_END_TEST
 TEST_CLA = TestConfig.TEST_CLA
+DOUBLE_WB_PACK = TestConfig.DOUBLE_WB_PACK
 
 #划分时调用的函数的名字
 FUNCTION_NAMES = JmpConfig.FUNCTION_NAMES
@@ -48,8 +53,13 @@ START_PART = JmpConfig.START_PART
 FINISH_PART = JmpConfig.FINISH_PART
 
 OUTPUT_DIR = "generate"
+
+# 不同测试内容的头文件 
+# 普通测试 
 TEMPLATE_FILE = os.path.join("txt", "start.s")
+# 带有控制流指令的测试 
 TEMPLATE_FILE_JMP = os.path.join("txt", "start_jmp.s")
+# 后仿测试 
 TEMPLATE_FILE_BACK_END = os.path.join("txt", "start_backend.s")
 
 
@@ -99,7 +109,7 @@ def main():
     # === 生成每一轮指令，并写入队列 ===
     instr_count = 0  # 重置指令计数器
     while instr_count < count:
-        # 每一个地方都要检查是否触发控制流
+        # 每一个地方都要检查是否触发控制流的插入
         for _ in range(random.randint(1,4)):
             if check_jmp(instr_count,TEST_JMP_CALL):
                 continue
@@ -136,6 +146,7 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     output_path = os.path.join(OUTPUT_DIR, f"{output_name}.s")
 
+    # 排出指令,写入汇编 
     with open(output_path, "w") as f:
         print("open file to write")
         # 写入模板内容
@@ -175,7 +186,7 @@ def main():
             s2_pop = False
             s3_pop = False
             s1_slot3_pop = False
-            s1_double_wb = False
+            s1_double_pack = True
 
             if slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
                 entry = slot1_queue.pop(0)
@@ -191,7 +202,8 @@ def main():
 
                 #防止双写回寄存器和load槽双写回冲突
                 elif s1.split()[0] in S1_DOUBLE_WB_INSTR:
-                    s1_double_wb = True
+
+                    s1_double_pack = DOUBLE_WB_PACK
                     command_num += 1
 
                 elif s1.endswith(HIGH_ADDR) or s1.endswith(LOW_ADDR):
@@ -217,11 +229,13 @@ def main():
                     command_num += 1
 
             # s1双写回的时候，槽2暂时不放东西
-            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2) and not s1_double_wb:
-                entry = slot2_queue.pop(0)
-                s2_pop = True
-                command_num += 1
-                s2 = entry["inst"]
+            if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
+#                  if s1_double_pack or not slot2_queue[0]["inst"].split()[0] in S2_DOUBLE_WB_INSTR:
+                if s1_double_pack:
+                    entry = slot2_queue.pop(0)
+                    s2_pop = True
+                    command_num += 1
+                    s2 = entry["inst"]
 
 
             if slot3_queue and can_dequeue(slot3_queue[0], s1_head, s2_head, s3_head, 3):

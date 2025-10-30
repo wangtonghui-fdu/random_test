@@ -1,4 +1,5 @@
 # global_state.py
+# 全局控制函数的库
 
 import random
 from config.config import TestConfig
@@ -39,7 +40,7 @@ def return_instr_count():
     global instr_count
     return instr_count
 
-
+# 该函数有两个用途，1是上传写过的寄存器，2是获得一个没写过寄存器的分配 
 def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely = [0,0,0]):
     """
     mode:
@@ -74,7 +75,12 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
             update_slot_rely(mode="write",reg_list=[reg],slot_rely=slot_rely)
 
     elif mode == "read":
-        valid_pool = reg_type_map.get(reg_type)
+        if reg_list:
+            valid_pool = [reg for reg in reg_type_map.get(reg_type, []) if reg not in reg_list]
+        else:
+            valid_pool = reg_type_map.get(reg_type)
+        
+        
         if valid_pool is None:
             raise ValueError("不支持的 reg_type，应为 'GR'、'OFF'、'BAR'、'MR'、'ALL'")
 
@@ -85,11 +91,16 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
             ]
         else:
             candidates = [
-                reg for reg in written_registers
+                reg for reg in written_registers 
                 if reg in valid_pool and (reg in recent_written_registers_time and recent_written_registers_time[reg] <= 3) and (reg not in recent_written_registers or recent_written_registers[reg] <= 1)
             ]
+#              for reg in candidates:
+#                  print(reg,recent_written_registers_time[reg])
+#              print("\n")
+                
 
             if not candidates:
+#                  print("NONE")
                 candidates = [
                     reg for reg in written_registers
                     if reg in valid_pool
@@ -103,8 +114,8 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
     else:
         raise ValueError("mode 参数必须是 'write' 或 'read'")
 
+# 上传寄存器最近被写入的指令编号，三个数字对应三个槽的指令
 def update_slot_rely(mode = "write",reg_list = ["GR0"] ,slot_rely = [0,0,0]):
-
     global recent_written_registers_rely
 
     if mode == "write":
@@ -128,6 +139,7 @@ def update_slot_rely(mode = "write",reg_list = ["GR0"] ,slot_rely = [0,0,0]):
             max_combination = [max(max_combination[i], rely_values[i]) for i in range(3)]
         return max_combination
 
+# 上传最近写入的寄存器，用于防止出现无法bypass的现象
 def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     """
     - 将 reg_list 中寄存器设为 ttl
@@ -143,9 +155,13 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
         for reg in list(recent_written_registers):
             if reg not in reg_list:
                 recent_written_registers[reg] -= 1
-                recent_written_registers_time[reg] += 1
                 if recent_written_registers[reg] <= 1:
                     to_remove.append(reg)
+
+        for reg in list(recent_written_registers_time):
+            if reg not in reg_list:
+                recent_written_registers_time[reg] += 1
+
 
         for reg in to_remove:
             del recent_written_registers[reg]
@@ -183,6 +199,23 @@ def enqueue_instruction(slot_queue, inst_str, dep_list,is_instr = True):
         "inst": inst_str,
         "dep": dep_list
     })
+
+def get_last_written_registers(slot = 1):
+    """
+    返回最近写入的寄存器及其依赖信息。
+    """
+    global recent_written_registers_rely
+    GR  = [f"GR{i}" for i in range(GR_NUM)]
+    last_reg = "GR0"
+    last_rely = 0
+    for reg in GR:
+        if reg in recent_written_registers_rely:
+            rely = recent_written_registers_rely[reg][slot - 1]
+            if rely > last_rely:
+                last_rely = rely
+                last_reg = reg
+    return last_reg
+    
 
 
 def nop(slot,times):

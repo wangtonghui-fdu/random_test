@@ -19,8 +19,8 @@ CLA_NOT_SUPPORT_FPU = ClaConfig.CAL_NOT_SUPPORT_FPU
 
 
 WAIT_TIMES = {
-    "fsadd": 1,  
-    "fseq": 1,
+    "fsadd": 3,  
+    "fseq": 3,
 }
 
 
@@ -167,7 +167,7 @@ def generate_fpu_compare(mode = "fseq"):
         Rs,Rt = distribute_reg(reg1_set=False,reg2_set=False,reg1_bits=32,reg2_bits=32,float=True)
         imm32 = generate_float(32)
         insert_data_reg(Rs,imm32,wait_times=1)
-        insert_data_reg(Rs,imm32,wait_times=1)
+        insert_data_reg(Rt,imm32,wait_times=1)
     else:
         Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32,float=True)
 

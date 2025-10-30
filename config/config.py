@@ -7,29 +7,75 @@ class TestConfig:
     """
     测试配置类
     用于存储测试相关的配置参数
+    这个class相当于控制台
     """
-#      EXPANDED_TEST_SCOPE = False# 是否扩展测试范围
-    EXPANDED_TEST_SCOPE = True # 是否扩展测试范围
 
-    INCREASE_BYPASS_TEST = True # 是否增强旁路测试
 
-    WEIGHT_MODE = True # 是否启用权重模式
+    """
+    # 是否扩展测试范围,扩展测试范围后，加载存储指令的地址写入会不止用mov指令
+    """
+    EXPANDED_TEST_SCOPE = True 
+#      EXPANDED_TEST_SCOPE = False
 
-    PACKED_INSTR = True # 开启指令打包
+    """
+    # 是否增强旁路测试,开启之后偶尔会输出非法指令
+    """
+    INCREASE_BYPASS_TEST = True 
+#      INCREASE_BYPASS_TEST = False
 
-    TEST_JMP_CALL = True # 开始控制流测试
+    """
+    # 是否启用权重模式,权重模式开启后，类似storeo这种单次测试会占用大量空间的指令会减少输出频率
+    """
+    WEIGHT_MODE = True 
+#      WEIGHT_MODE = False
+
+    """
+    # 开启指令打包,关闭之后不生成超长指令字
+    """
+    PACKED_INSTR = True 
+#      PACKED_INSTR = False
+
+    """
+    # 开始控制流测试,关闭之后不会测试jump和call类指令
+    """
+    TEST_JMP_CALL = True 
 #      TEST_JMP_CALL = False 
 
-#      TEST_CLA = True # CLA测试
-    TEST_CLA = False # CLA测试
+    """
+    # CLA测试,开启后槽2也能放部分槽0的指令
+    """
+#      TEST_CLA = True
+    TEST_CLA = False
 
-    BACK_END_TEST = True  #后端仿真
-#      BACK_END_TEST = False #后端仿真
+    """
+    #后端仿真,开启后会用另一个start文件
+    """
+
+#      BACK_END_TEST = True
+    BACK_END_TEST = False
+
+    """
+    # 每一个需要的地方都打印CR,关闭后打印CR的频率降低
+    """
+#      CR_PRINT = True
+    CR_PRINT = False
+
+    """
+    # s0双写回和s1打包，关闭后禁止s0双写回和s1双写回打包
+    """
+#      DOUBLE_WB_PACK = True 
+    DOUBLE_WB_PACK = False
+
+
 
 class JmpConfig:
-    FUNCTION_RUN_TIMES = 1
-# 每多少条指令执行一次函数调用(指令多的时候最好不要调到低于500，要不然可能会跑到卡死) 
-    CALL_FREQUENCY = 2000
+    """
+    # 最少每多少条指令执行一次函数调用(指令多的时候最好不要调到低于500，要不然可能会跑到卡死) 
+    # 最多每多少条指令执行一次函数调用
+    """
+
+    CALL_MAX_FREQUENCY = 200
+    CALL_MIN_FREQUENCY = 300
 
     HIGH_ADDR = "_HIGH_ADDR"
     LOW_ADDR = "_LOW_ADDR"
@@ -45,7 +91,7 @@ class JmpConfig:
     MAIN_PART = "first"
     FUNCTION_PART = "function"
 
-#      FUNCTION = ["ALU", "MEM", "IO", "BRANCH", "LOAD_STORE"]
+    # FUNCTION = ["ALU", "MEM", "IO", "BRANCH", "LOAD_STORE"]
     FUNCTION = ["alu", "mem", "io", "branch", "load_store"]
     FUNCTION_NAMES = [f"function_{name}" for name in FUNCTION]
 
@@ -67,8 +113,9 @@ class JmpConfig:
     FUNCTION_TOTAL_MAX_PERCENT = 0.6
 
 
-    # 开始调试
-    JMP_DEBUG = True
+    # 输出调试数据
+#      JMP_DEBUG = True
+    JMP_DEBUG = False
 
 class ClaConfig:
      CAL_NOT_SUPPORT_JMP = [
@@ -144,7 +191,7 @@ class RegConfig:
     寄存器数量
     """
     # 各种寄存器数量
-    GR_NUM = 30
+    GR_NUM = 30 # GR31是返回寄存器，不能用来随机分配，如果后续需要用栈指针分配内存，GR30也不能分配出去
     BAR_NUM = 4
     MR_NUM = 4 
     OFF_NUM = 4 
@@ -155,23 +202,31 @@ class MemoryConfig:
     内存地址范围配置类
     用于硬件模块的内存区域划分
     """
-    
-    # RAM内存地址范围（32位系统示例）
+    # RAM内存地址范围（377配置）
 #      RAM_START = 0x0000_0000# RAM起始地址
-    RAM_START = 0x0004_0000# RAM起始地址
-    RAM_END   = 0x000B_FFFF# RAM结束地址（1GB容量）
+#      RAM_START = 0x0004_0000# RAM起始地址
+#      RAM_END   = 0x000B_FFFF# RAM结束地址（1GB容量）
 
-    BANK_NUM = 24          # RAM分区数量
-    DATA_BLOCK_SIZE = 0x8000  # 数据块大小
+#      BANK_NUM = 24          # RAM分区数量
+#      DATA_BLOCK_SIZE = 0x8000  # 数据块大小
     
-    # ROM内存地址范围
-    ROM_START = 0x8000_0000  # ROM起始地址
-    ROM_END   = 0x8FFF_FFFF  # ROM结束地址（256MB容量）
+    
+    # FLASH内存地址范围
+#      PERIPH_START = 0x3000_0000 
+#      PERIPH_END   = 0x301F_FFFF 
+
+
+    # 034配置 
+    RAM_START = 0x0000_0000# RAM起始地址
+    RAM_END   = 0x0000_FFFF# RAM结束地址（1GB容量）
+
+    BANK_NUM = 4          # RAM分区数量
+    DATA_BLOCK_SIZE = 0x4000 # 数据块大小
+    
     
     # FLASH内存地址范围
     PERIPH_START = 0x3000_0000 
-    PERIPH_END   = 0x301F_FFFF 
-
+    PERIPH_END   = 0x3007_FFFF 
 
 
     @staticmethod
@@ -195,6 +250,7 @@ class MemoryConfig:
         )
 
 class Double_WB_instr:
+    # 单指令写回两个寄存器的指令 
     S1_DOUBLE_WB_INSTR = ["sat64","srl64","sl64","sra64","neg64","mac16","macu16","mac32"] 
     S2_DOUBLE_WB_INSTR = ["loado16","loado32","loadu8","loadu16","loadu32"]
 

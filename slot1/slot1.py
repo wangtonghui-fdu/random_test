@@ -127,6 +127,7 @@ def handle_slot1_instr(instr_name: str = "random"):
     }
 #      slot1_instr_map = {**alu_compare_instr_map, **random_instr_map}
     slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **random_instr_map, **alu_calculate_instr_map}
+    calculate_instr_map = {**alu_calculate_instr_map}
 
     if instr_name == "random" or instr_name == "random1":
         # 创建随机选择池（排除 random 自身）
@@ -134,7 +135,10 @@ def handle_slot1_instr(instr_name: str = "random"):
             choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1"]
         else:
             choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and key not in CLA_NOT_SUPPORT_SLOT1]
-
+        # 随机选择一个指令并执行
+        slot1_instr_map[random.choice(choices)]()
+    elif instr_name == "random_calculate":
+        choices = [key for key in calculate_instr_map.keys()]
         # 随机选择一个指令并执行
         slot1_instr_map[random.choice(choices)]()
     elif instr_name in slot1_instr_map:

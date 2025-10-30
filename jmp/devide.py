@@ -1,13 +1,12 @@
 import random
-import re
 from typing import Tuple
 from config.config import JmpConfig
-from tool.ram import STACK_RANGE_DICT, add_function_range, generate_memory_imm
+from tool.ram import add_function_range, generate_memory_imm
 
 # ======================
 # 全局宏定义
 # ======================
-
+JMP_DEBUG = JmpConfig.JMP_DEBUG #输出信息
 # 函数名称列表（可在此处修改）
 START_PART = JmpConfig.START_PART
 FINISH_PART = JmpConfig.FINISH_PART
@@ -17,9 +16,8 @@ FUNCTION_PART = JmpConfig.FUNCTION_PART
 FUNCTION = JmpConfig.FUNCTION
 FUNCTION_NAMES = [f"{FUNCTION_PART}_{name}" for name in FUNCTION]
 
-FUNCTION_RUN_TIMES = JmpConfig.FUNCTION_RUN_TIMES
-
-CALL_FREQUENCY = JmpConfig.CALL_FREQUENCY
+CALL_MAX_FREQUENCY = JmpConfig.CALL_MAX_FREQUENCY
+CALL_MIN_FREQUENCY = JmpConfig.CALL_MIN_FREQUENCY
 
 # 内存布局顺序（可在此处修改）
 # 选项: "start", "finish", "main", "function"
@@ -28,7 +26,7 @@ MEMORY_LAYOUT_ORDER = JmpConfig.MEMORY_LAYOUT_ORDER
 # 全局指令映射
 instruction_map = {}
 
-# 比例常量（可在此处修改）
+# 比例常量
 START_MIN_PERCENT = JmpConfig.START_MIN_PERCENT
 START_MAX_PERCENT = JmpConfig.START_MAX_PERCENT
 FINISH_MIN_PERCENT = JmpConfig.FINISH_MIN_PERCENT
@@ -37,6 +35,7 @@ MAIN_MIN_PERCENT = JmpConfig.MAIN_MIN_PERCENT
 FUNCTION_MIN_PERCENT = JmpConfig.FUNCTION_MIN_PERCENT  # 每个函数最小占用比例
 FUNCTION_MAX_PERCENT = JmpConfig.FUNCTION_MAX_PERCENT    # 每个函数最大占用比例
 FUNCTION_TOTAL_MAX_PERCENT = JmpConfig.FUNCTION_TOTAL_MAX_PERCENT
+
 
 # ======================;
 # 生成指令映射
@@ -146,8 +145,9 @@ def devide_instr(instr_num: int):
     call_points = []
 
     for section_name, section_start, section_end in call_host_sections:
-        max_calls = max(3, (section_end - section_start + 1) // CALL_FREQUENCY)
-        num_calls = random.randint(3, max_calls)
+        max_calls = (section_end - section_start + 1) // CALL_MAX_FREQUENCY
+        min_calls = (section_end - section_start + 1) // CALL_MIN_FREQUENCY
+        num_calls = random.randint(min_calls, max_calls)
 
         for _ in range(num_calls):
             # 只能调用已定义过的函数，且不能调用自己
@@ -171,7 +171,13 @@ def devide_instr(instr_num: int):
         instruction_map[key] = call_index
     
     # 打印开始和结束部分（调试用）
-    print_start_end_info(instr_num)
+    if JMP_DEBUG:
+        print_start_end_info(instr_num)
+    count = 0
+    for name in call_counts:
+         count += call_counts[name]
+         print("调用点：",name,"调用次数:",call_counts[name] )
+    print("调用点总数:",count)
 
 # ======================
 # 核心函数2：检查并标记点

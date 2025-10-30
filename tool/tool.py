@@ -1,16 +1,18 @@
 # tool.py
 import random
+import re
 
-from global_state.global_state import update_slot_rely, update_written_registers, update_recent_written_registers
+from global_state.global_state import update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
-from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from global_state.global_state import slot1_queue,slot3_queue
 from global_state.global_state import nop
 
 from config.config import TestConfig
 # 增强BYPASS_TEST的概率
 BYPASS_TEST = TestConfig.INCREASE_BYPASS_TEST
+CR_PRINT = TestConfig.CR_PRINT
 
 from config.config import RegConfig
 GR_NUM = RegConfig.GR_NUM
@@ -21,7 +23,7 @@ OFF_NUM = RegConfig.OFF_NUM
 
 def select_registers(mode, method, reg_type=None, index=None,used_regs = [key for key in recent_written_registers]):
     """
-    随机或指定选择一个寄存器，避免重复使用 used_regs 中的寄存器（仅 RANDOM 模式）。
+    随机或指定选择一个寄存器，但是不使用 used_regs 中的寄存器（仅 RANDOM 模式）。
 
     参数：
         mode:       使用的寄存器类别（"GR"、"OFF"、"BAR"、"MR"、"ALL"）
@@ -87,6 +89,7 @@ def select_registers(mode, method, reg_type=None, index=None,used_regs = [key fo
 def select_pairs(mode="read", used_regs=None, require_even=False):
     """
     返回一对连续的 GR 寄存器（如 ("GR5","GR6")）。
+    用于部分需要使用rt 和 rt+1 的指令
 
     参数：
       - mode:
@@ -95,6 +98,7 @@ def select_pairs(mode="read", used_regs=None, require_even=False):
                    若还不存在，则找“两者都没写过”，并补写两次。
           "write": 返回两个连续且不在 recent_written_registers 中的寄存器。
                    （注意：这里不是“没写过”，而是“最近未写过”）
+          "rw"   : 返回两个连续写过且不在 recent_written_registers 中的寄存器。
 
       - used_regs: 已写过的寄存器集合（等价于之前描述的 written_registers）。
                    若为 None，按空集合处理。
@@ -109,6 +113,9 @@ def select_pairs(mode="read", used_regs=None, require_even=False):
     """
     # 统一 used_regs（避免 None 导致的 in 操作类型问题）
     used = set(used_regs) if used_regs is not None else set()
+    recent = []
+    if mode == "rw":
+        recent = [ reg for reg in recent_written_registers ] 
 
     # 所有连续对 (GR0,GR1), (GR1,GR2), ..., (GR{N-2}, GR{N-1})
     pairs = [(f"GR{i}", f"GR{i+1}") for i in range(max(0, GR_NUM - 1))]
@@ -120,26 +127,26 @@ def select_pairs(mode="read", used_regs=None, require_even=False):
     if not pairs:
         raise RuntimeError("没有可用的寄存器对可供选择（受 require_even 约束）")
 
-    if mode == "read":
+    if mode == "read" or mode == "rw":
         # 1) 优先：两个都写过
-        written_pairs = [p for p in pairs if p[0] in used and p[1] in used]
+        written_pairs = [p for p in pairs if p[0] in used and p[1] in used and (p[0] not in recent and p[1] not in recent)]
         if written_pairs:
-            return random.choice(written_pairs)
+            p = random.choice(written_pairs) 
+            return p
+
 
         # 2) 退化：一个写过 + 一个没写过（对没写过的那个补写一次）
-        half_pairs = [p for p in pairs if (p[0] in used) ^ (p[1] in used)]
+        half_pairs = [p for p in pairs if (p[0] in used) ^ (p[1] in used) and (p[0] not in recent and p[1] not in recent) ]
         if half_pairs:
             p = random.choice(half_pairs)
             for reg in p:
                 if reg not in used:
                     imm32 = generate_imm(32, 0)
                     insert_data_reg(reg, imm32, wait_times=2)
-                    # 可选：如果你希望“补写”后立刻被视为已写过，可在此更新 used：
-                    # used.add(reg)
             return p
 
         # 3) 最后退化：两个都没写过（补写两次）
-        never_pairs = [p for p in pairs if (p[0] not in used and p[1] not in used)]
+        never_pairs = [p for p in pairs if (p[0] not in used and p[1] not in used) and (p[0] not in recent and p[1] not in recent)]
         if never_pairs:
             p = random.choice(never_pairs)
             for reg in p:
@@ -180,6 +187,7 @@ def generate_imm(bits: int, low_zero: int,min = 0) -> str:
     # 小写十六进制格式
     hex_str = f"0x{value:0{(bits + 3) // 4}x}"
     return hex_str
+ 
 
 def generate_float(bits: int = 32) -> str:
     """
@@ -216,6 +224,7 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     imm 应为小写十六进制字符串，如 '0x0040'
     wait_times 是限制写回寄存器下次调用的时间，防止过早访问没有写回的寄存器，
     slot2_wait 和 slot3_wait 控制是否等待当前 slot2 和 slot3 的指令队列。
+    use_mov = True的时候，赋值只能用mov指令完成
     """
 
     # 各条指令使用的立即数
@@ -274,7 +283,7 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
         update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
         update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
-
+# 用其他指令处理值的插入,可以使用的指令
 def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,slot3_wait = False):
     if slot2_wait:
         slot2_tail = get_queue_tail_index(3)
@@ -325,6 +334,7 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         raise ValueError("不支持的指令类型")
 
 
+# 通用的分配两个寄存器函数，主要用于load和store指令分配Rs和Rd
 def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32,float = False):
     if reg1_set:
         Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
@@ -336,7 +346,7 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
                 index=0,
                 used_regs = [key for key, value in recent_written_registers.items() if value > 1]
             )
-            #给Rd寄存器赋存入地址的值
+            #给Rd寄存器赋值
             if not float:
                 imm32 = generate_imm(bits=reg1_bits, low_zero=0)
             else:
@@ -352,7 +362,8 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
         )
 
     if reg2_set :
-        Rs= update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
+        #避免rs和rd寄存器相同
+        Rs= update_written_registers(reg_list = [Rd],mode = "read",reg_type="GR") 
         if Rs == None:
             Rs = select_registers(
                 mode="GR",
@@ -361,7 +372,7 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
                 index=0,
                 used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
             )
-            #给Rs寄存器赋存入地址的值
+            #给Rs寄存器赋值
             if not float:
                 imm32 = generate_imm(bits=reg1_bits, low_zero=0)
             else:
@@ -419,7 +430,7 @@ def load_data(data_reg,imm,base_reg = None,bit_width = 32):
 
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=[slot1_tail,0,slot3_tail])
 
-
+# 规范立即数的函数
 def format_imm(imm, mode="unsigned", width=32, src_width=9):
     """
     将立即数格式化为给定位宽的十六进制字符串。
@@ -469,7 +480,7 @@ def format_imm(imm, mode="unsigned", width=32, src_width=9):
     hex_len = (width + 3) // 4
     return f"{value:0{hex_len}X}"
 
-
+# 配合扩展测试使用的分配寄存器
 def decompose_imm(imm_hex, mode="add", bit2=11):
     """
     将32位立即数拆分为两个指定位数的立即数，使 imm1 <op> imm2 == imm_int
@@ -542,19 +553,26 @@ def decompose_imm(imm_hex, mode="add", bit2=11):
 
     return f"0x{imm1:08X}", f"0x{imm2:0{hex_width2}X}"
 
+
+# 插入一个数到CR中
 def insert_control(num = "0x0001"):
-    #插入一个进位1到GR中
     Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
     insert_data_reg(reg = Rd,imm = num,wait_times = 1,slot2_wait = False,slot3_wait = False,mode = "unsigned")
     instr = f"movg2c {Rd}"
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
     
+#检查进位是否被设置
 def check_control():
-    #检查进位是否被设置
-    nop(1,5)
+    # 关闭CR_PRINT后，只输出五分之一的CR check，避免每一个CR检查的点的搭配都是movc2g
+    random_print = random.randint(0,4)
 
-    Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
-    instr = f"movc2g {Rd}"
-    enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
-    insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用
-    update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时
+    if CR_PRINT or (not random_print):
+    # 因为控制寄存器的特性，控制寄存器写入之后要多几个周期才能读取
+        nop(1,5)
+        Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
+        instr = f"movc2g {Rd}"
+
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
+        update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时
+
+        insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用，避免错误传递影响测试
