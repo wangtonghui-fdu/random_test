@@ -57,8 +57,20 @@ class TestConfig:
     """
     # 每一个需要的地方都打印CR,关闭后打印CR的频率降低
     """
-#      CR_PRINT = True
-    CR_PRINT = False
+    CR_PRINT = True
+#      CR_PRINT = False
+
+    """
+    # 专门测试带CR的指令,关闭后不专门测试带CR的指令,打开后建议CR_PRINT也打开
+    """
+#      CR_MODEL = True
+    CR_MODEL = False
+    """
+    # fpu测试
+    """
+#      FPU_TEST = True
+    FPU_TEST = False
+
 
     """
     # s0双写回和s1打包，关闭后禁止s0双写回和s1双写回打包

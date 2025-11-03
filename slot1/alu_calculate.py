@@ -11,7 +11,6 @@ from global_state.global_state import recent_written_registers,written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue
-from slot1.mov import generate_movigh
 
 WAIT_TIMES = {
     "add": 1,  
@@ -97,12 +96,18 @@ def generate_alu_reg(mode = "add"):
 
     #随机选择是否测试进位
     is_carry = random.choice([True,False])
-    has_carry = mode == "addc" or mode == "subc"  #指令允许处理进位
+    has_carry = mode in ["addc","subc","add","sub"]  #指令允许处理进位
+
     if is_carry and has_carry:
-        insert_control()
+        imm_cr = "0x0001"
+        if mode in ["subc","addc"] and is_carry:
+            imm_cr = random.choice(["0x0001","0x0021"])
+        elif mode in ["sub","add"]:
+            imm_cr = random.choice(["0x0000","0x0020"])
+
+        insert_control(imm_cr)
 
     instr = f"{mode} {Rd} {Rs} {Rt}" 
-
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list = dep_list)
 
     slot1_tail = get_queue_tail_index(1)
@@ -281,11 +286,18 @@ def generate_alu_imm(mode = "addi"):
         imm = imm11
 
 
-    #是否测试进位
+    #随机选择是否测试进位
     is_carry = random.choice([True,False])
-    has_carry = mode == "addic" or mode == "subic"  #指令允许处理进位
+    has_carry = mode in ["addic","subic","addi","subi"]  #指令允许处理进位
+
     if is_carry and has_carry:
-        insert_control()
+        imm_cr = "0x0001"
+        if mode in ["subic","addic"] and is_carry:
+            imm_cr = random.choice(["0x0001","0x0021"])
+        elif mode in ["subi","addi"]:
+            imm_cr = random.choice(["0x0000","0x0020"])
+
+        insert_control(imm_cr)
 
     instr = f"{mode} {Rd} {Rs} {imm}"
 
@@ -329,6 +341,13 @@ def generate_mac(mode = "mac16"):
 
         write_Rd = [Rd]
 
+    is_carry = random.choice([True,False])
+    has_carry = mode in ["mac32","macu32"]  #指令允许处理进位
+
+    if is_carry and has_carry:
+        imm_cr = random.choice(["0x0000","0x0020"])
+        insert_control(imm_cr)
+
     dep_list = update_slot_rely(mode="read",reg_list=[Rd]) #获取寄存器依赖
 
     instr = f"{mode} {Rd} {Rs} {Rt}"
@@ -337,4 +356,7 @@ def generate_mac(mode = "mac16"):
     slot1_tail = get_queue_tail_index(1)
     update_written_registers(reg_list=write_Rd, mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
     update_recent_written_registers([Rd], ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
+
+    if mode in ["macu32","mac32"]:
+        check_control()
 

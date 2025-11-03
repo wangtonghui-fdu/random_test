@@ -6,6 +6,7 @@ from load_store.store_function import generate_store,generate_storeu,generate_st
 from config.config import TestConfig,ClaConfig
 
 WEIGHT_MODE = TestConfig.WEIGHT_MODE
+CR_MODEL = TestConfig.CR_MODEL
 TEST_CLA = TestConfig.TEST_CLA
 CLA_NOT_SUPPORT_LOAD = ClaConfig.CAL_NOT_SUPPORT_LOAD 
 CLA_NOT_SUPPORT_STORE = ClaConfig.CAL_NOT_SUPPORT_STORE
@@ -63,6 +64,9 @@ def handle_slot3_instr(instr_name: str):
         "random": 0,  # 特殊标记
         "random3": 0# 特殊标记
     }
+    if CR_MODEL:
+        # 在 CR 模式下，禁用 store 指令
+        return
 
     if instr_name == "random" or instr_name == "random3":
         weight = 1
@@ -132,6 +136,9 @@ def handle_slot2_instr(instr_name: str):
         "random": 0,  # 特殊标记
         "random2": 0# 特殊标记
     }
+    if CR_MODEL:
+        # 在 CR 模式下，禁用 load 指令
+        return
 
 
     if instr_name == "random" or instr_name == "random2":

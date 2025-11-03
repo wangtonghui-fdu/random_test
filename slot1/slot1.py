@@ -6,6 +6,7 @@ from slot1.alu_calculate import *
 from config.config import TestConfig,ClaConfig
 
 TEST_CLA = TestConfig.TEST_CLA
+CR_MODEL = TestConfig.CR_MODEL
 CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
 CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
 
@@ -114,6 +115,20 @@ alu_calculate_instr_map = {
         "macu64": generate_macu64,
 }
 
+cr_instruction_map = {
+        "addi":  generate_addi,
+        "addic":  generate_addic,
+        "addc":  generate_addc,
+        "add":  generate_add,
+        "subi":  generate_subi,
+        "subic":  generate_subic,
+        "subc":  generate_subc,
+        "sub":  generate_sub,
+        "mac32":  generate_mac32,
+        "macu32": generate_macu32,
+     }
+
+
 def handle_slot1_instr(instr_name: str = "random"):
     """
     MOV 指令分发函数，根据 instr_name 调用对应子函数
@@ -126,8 +141,12 @@ def handle_slot1_instr(instr_name: str = "random"):
         "random1": None  # 特殊标记
     }
 #      slot1_instr_map = {**alu_compare_instr_map, **random_instr_map}
-    slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **random_instr_map, **alu_calculate_instr_map}
-    calculate_instr_map = {**alu_calculate_instr_map}
+    if not CR_MODEL:
+        slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **random_instr_map, **alu_calculate_instr_map}
+        calculate_instr_map = {**alu_calculate_instr_map}
+    else:
+        slot1_instr_map = {**cr_instruction_map, **random_instr_map}
+        calculate_instr_map = {**cr_instruction_map}
 
     if instr_name == "random" or instr_name == "random1":
         # 创建随机选择池（排除 random 自身）

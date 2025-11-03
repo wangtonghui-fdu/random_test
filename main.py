@@ -45,6 +45,7 @@ PACKED_INSTR = TestConfig.PACKED_INSTR
 TEST_JMP_CALL = TestConfig.TEST_JMP_CALL
 TEST_BACK_END = TestConfig.BACK_END_TEST
 TEST_CLA = TestConfig.TEST_CLA
+FPU_TEST = TestConfig.FPU_TEST
 DOUBLE_WB_PACK = TestConfig.DOUBLE_WB_PACK
 
 #划分时调用的函数的名字
@@ -128,8 +129,10 @@ def main():
 
         if check_jmp(instr_count,TEST_JMP_CALL):
             continue
-        handle_fpu_instr(output_name)
-        instr_count = return_instr_count()  # 获取当前指令数量
+
+        if FPU_TEST:
+            handle_fpu_instr(output_name)
+            instr_count = return_instr_count()  # 获取当前指令数量
 
 
         

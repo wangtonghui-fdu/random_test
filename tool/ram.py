@@ -127,13 +127,13 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
         imm_base = 0
         imm = 0
         if need_base:
-            imm_base = random.randint(addr_start, addr_end - 2 * MR)
+            imm_base = random.randint(addr_start, addr_end - 4 * MR)
             imm_base = (imm_base >> low_zero) << low_zero  # 强制低位清零
             imm = random.randint(0, 2 ** imm_width - 1)
         else:
             # 不需要基地址时，imm_base 固定为 0
             imm_base = 0
-            imm = random.randint(0, 2 ** imm_width - 1)
+            imm = random.randint(addr_start >> offset, addr_end >> offset)
             if addr_start >> offset > 2 ** imm_width - 1:
                 return "0x0000","0x0000"
 

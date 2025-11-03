@@ -14,8 +14,9 @@ from global_state.global_state import slot1_queue
 
 
 TEST_CLA = TestConfig.TEST_CLA
-TEST_CLA = TestConfig.TEST_CLA
 CLA_NOT_SUPPORT_FPU = ClaConfig.CAL_NOT_SUPPORT_FPU
+
+CR_MODEL = TestConfig.CR_MODEL
 
 
 WAIT_TIMES = {
@@ -58,6 +59,9 @@ def handle_fpu_instr(instr_name: str):
         "random": None,
         "random1": None,
     }
+    if CR_MODEL:
+        return  # CR 模式下不执行 FPU 指令
+
     if instr_name == "random" or instr_name == "random1":
         # 创建随机选择池（排除 random 自身）
         if not TEST_CLA:

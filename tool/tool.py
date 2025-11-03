@@ -575,4 +575,4 @@ def check_control():
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
         update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时
 
-        insert_data_reg(Rd,"0x0000",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用，避免错误传递影响测试
+#          insert_data_reg(Rd,"0x0001",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用，避免错误传递影响测试
