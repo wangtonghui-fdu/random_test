@@ -82,10 +82,13 @@ alu_calculate_instr_map = {
         "mulu64": generate_mulu64,
 
         # 移位（寄存器型，代码里用 generate_*64 包装为 mode="sl/sra/srl"）
-        "sl":   generate_sl64,
-        "sra":  generate_sra64,
-        "srl":  generate_srl64,
+#          "sl64":   generate_sl64,
+#          "sra64":  generate_sra64,
+#          "srl64":  generate_srl64,
 
+        "sl":   generate_sl,
+        "sra":  generate_sra,
+        "srl":  generate_srl,
         # === 一元 ALU（两个寄存器格式的指令生成器）===
         "not":   generate_not,
         "abs":   generate_abs,

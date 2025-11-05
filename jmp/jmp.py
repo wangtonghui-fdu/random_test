@@ -7,7 +7,7 @@ from slot1.slot1 import handle_slot1_instr
 from global_state.global_state import recent_written_registers,nop
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
-from global_state.global_state import slot1_queue,slot2_queue,slot3_queue
+from global_state.global_state import slot1_queue
 from jmp.devide import check_and_mark_point
 from config.config import JmpConfig,BASE_PC,TestConfig,ClaConfig
 

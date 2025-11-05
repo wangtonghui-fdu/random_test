@@ -144,7 +144,7 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
         start_addr_mr = imm_base - MR
 
         # 检查是否越界（主内存范围）
-        if not (final_addr_mr <= addr_end and final_addr >= addr_start):
+        if not (final_addr_mr < addr_end and final_addr >= addr_start):
             continue  # 越界，重新生成
 
         # 仅当 STACK_RANGE_DICT 非空时检查栈冲突

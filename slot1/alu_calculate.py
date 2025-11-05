@@ -1,7 +1,7 @@
 import random
 
 
-from tool.tool import distribute_reg, generate_imm, select_registers 
+from tool.tool import distribute_reg, format_imm, generate_imm, select_registers 
 from tool.tool import insert_data_reg
 from tool.tool import select_pairs
 from tool.tool import check_control,insert_control 
@@ -56,19 +56,37 @@ def generate_max():
 def generate_min():
     generate_alu_reg(mode = "min")
 
-def generate_sra64():
+def generate_sra():
     generate_alu_reg(mode = "sra")
 
-def generate_sl64():
+def generate_sl():
     generate_alu_reg(mode = "sl")
 
-def generate_srl64():
+def generate_srl():
     generate_alu_reg(mode = "srl")
+
+
+def generate_sra64():
+    generate_alu_reg(mode = "sra64")
+
+def generate_sl64():
+    generate_alu_reg(mode = "sl64")
+
+def generate_srl64():
+    generate_alu_reg(mode = "srl64")
 
 #reg是三个寄存器的指令
 def generate_alu_reg(mode = "add"):
-    if mode not in ["sra","sl","srl"]:
-        Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
+    if mode not in ["sra64","sl64","srl64"]:
+        if mode  in["srl","sra","sl"]:
+            Rs,Rt = distribute_reg(reg1_set=True,reg2_set=False,reg1_bits=32)
+            imm = random.randint(0,31)
+            imm = f"0x{imm:08x}"
+            insert_data_reg(reg = Rt,imm = imm,wait_times = 1)
+        else:
+            Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
+            
+
         Rd = select_registers(mode="GR",method="RANDOM",reg_type="",used_regs=recent_written_registers)
 
         write_Rd = Rd
@@ -90,7 +108,9 @@ def generate_alu_reg(mode = "add"):
             #Rt为0的时候，CF会被设置为0
             imm = "0x0000"
         else:
-            imm = generate_imm(32,0)
+            imm = random.randint(1,63)
+            imm = f"0x{imm:08x}"
+
         insert_data_reg(reg = Rt,imm = imm,wait_times = 1)
 
 
@@ -115,7 +135,7 @@ def generate_alu_reg(mode = "add"):
     update_recent_written_registers(reg_list=write_Rd, ttl=WAIT_TIMES["add"],allow_decrease=True)  # 设置倒计时
 
     # 检查进位是否被设置
-    if mode in ["addc","add","subc","sub","sra","sl","srl"]:
+    if mode in ["addc","add","subc","sub","sra","sl","srl","sra64","sl64","srl64"]:
         check_control()
 def generate_not():
     generate_alu_reg_2(mode = "not")
@@ -333,7 +353,7 @@ def generate_mac(mode = "mac16"):
     Rs,Rt = distribute_reg(reg1_set=True,reg2_set=True,reg1_bits=32,reg2_bits=32)
     if mode == "mac16" or mode == "macu16":
         # 这里要求Rd有值，所以设置为read
-        Rd,Rd1 = select_pairs(mode="rw",used_regs=written_registers)
+        Rd,Rd1 = select_pairs(mode="rw",used_regs=written_registers,require_even=True)
 
         write_Rd = [Rd,Rd1]
     else:

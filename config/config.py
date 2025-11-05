@@ -38,13 +38,13 @@ class TestConfig:
     """
     # 开始控制流测试,关闭之后不会测试jump和call类指令
     """
-    TEST_JMP_CALL = True 
+    TEST_JMP_CALL = True ;
 #      TEST_JMP_CALL = False 
 
     """
     # CLA测试,开启后槽2也能放部分槽0的指令
     """
-#      TEST_CLA = True
+#      TEST_CLA = True;
     TEST_CLA = False
 
     """
@@ -86,8 +86,8 @@ class JmpConfig:
     # 最多每多少条指令执行一次函数调用
     """
 
-    CALL_MAX_FREQUENCY = 200
-    CALL_MIN_FREQUENCY = 300
+    CALL_MAX_FREQUENCY = 300
+    CALL_MIN_FREQUENCY = 600
 
     HIGH_ADDR = "_HIGH_ADDR"
     LOW_ADDR = "_LOW_ADDR"
