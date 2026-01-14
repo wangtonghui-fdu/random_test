@@ -1,0 +1,11 @@
+remote/*
+test/*
+ERROR/*
+py_simulator/
+tmp/
+toolchains/*
+simulator/*
+config/*
+*.txt
+*.log
+memory
