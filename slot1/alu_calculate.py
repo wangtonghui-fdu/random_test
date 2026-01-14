@@ -1,7 +1,8 @@
 import random
 
 
-from tool.tool import distribute_reg, format_imm, generate_imm, select_registers 
+from config.config import TestConfig
+from tool.tool import TEST_CLA, distribute_reg, generate_imm, select_registers 
 from tool.tool import insert_data_reg
 from tool.tool import select_pairs
 from tool.tool import check_control,insert_control 
@@ -12,10 +13,22 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue
 
-WAIT_TIMES = {
+TEST_CLA = TestConfig.TEST_CLA
+
+WAIT_TIMES_BASE = {
     "add": 1,  
     "not": 1,
 }
+
+# 根据 TEST_CLA 设置系数
+if TEST_CLA:
+    SCALE_FACTOR = 1  # 或者其他你想要的系数
+else:
+    SCALE_FACTOR = 1
+
+# 应用系数得到最终的等待时间
+WAIT_TIMES = {key: value * SCALE_FACTOR for key, value in WAIT_TIMES_BASE.items()}
+
 
 def generate_add():
     generate_alu_reg(mode = "add")
@@ -119,12 +132,7 @@ def generate_alu_reg(mode = "add"):
     has_carry = mode in ["addc","subc","add","sub"]  #指令允许处理进位
 
     if is_carry and has_carry:
-        imm_cr = "0x0001"
-        if mode in ["subc","addc"] and is_carry:
-            imm_cr = random.choice(["0x0001","0x0021"])
-        elif mode in ["sub","add"]:
-            imm_cr = random.choice(["0x0000","0x0020"])
-
+        imm_cr = random.choice(["0x4000","0x4001"])
         insert_control(imm_cr)
 
     instr = f"{mode} {Rd} {Rs} {Rt}" 
@@ -311,11 +319,7 @@ def generate_alu_imm(mode = "addi"):
     has_carry = mode in ["addic","subic","addi","subi"]  #指令允许处理进位
 
     if is_carry and has_carry:
-        imm_cr = "0x0001"
-        if mode in ["subic","addic"] and is_carry:
-            imm_cr = random.choice(["0x0001","0x0021"])
-        elif mode in ["subi","addi"]:
-            imm_cr = random.choice(["0x0000","0x0020"])
+        imm_cr = random.choice(["0x4000","0x4001"])
 
         insert_control(imm_cr)
 
@@ -361,12 +365,12 @@ def generate_mac(mode = "mac16"):
 
         write_Rd = [Rd]
 
-    is_carry = random.choice([True,False])
-    has_carry = mode in ["mac32","macu32"]  #指令允许处理进位
+#      is_carry = random.choice([True,False])
+#      has_carry = mode in ["mac32","macu32"]  #指令允许处理进位
 
-    if is_carry and has_carry:
-        imm_cr = random.choice(["0x0000","0x0020"])
-        insert_control(imm_cr)
+#      if is_carry and has_carry:
+#          imm_cr = random.choice(["0x0000","0x0020"])
+#          insert_control(imm_cr)
 
     dep_list = update_slot_rely(mode="read",reg_list=[Rd]) #获取寄存器依赖
 

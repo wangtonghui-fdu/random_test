@@ -2,6 +2,7 @@ import random
 from typing import Tuple
 from config.config import JmpConfig
 from tool.ram import add_function_range, generate_memory_imm
+from global_state.global_state import clearRegsiter
 
 # ======================
 # 全局宏定义
@@ -234,6 +235,10 @@ def check_and_mark_point(instr_num: int) -> Tuple[str, bool]:
     instruction_map[f"used_{point_name}"] = True
     
     # 返回点名称和触发标志
+    if point_name in FUNCTION_NAMES:
+        print("进入函数：",point_name)
+        clearRegsiter()
+
     return point_name, True
 
 # ======================

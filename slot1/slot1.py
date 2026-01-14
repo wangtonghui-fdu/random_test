@@ -3,17 +3,32 @@ import random
 from slot1.mov import *
 from slot1.alu_compare import *
 from slot1.alu_calculate import *
+from peripheral.I2C import generate_i2c_instr 
+
+from tmu.tmu import *
 from config.config import TestConfig,ClaConfig
+from config.weight_model import SLOT1_WEIGHT
+from tool.tool import probability_return 
 
 TEST_CLA = TestConfig.TEST_CLA
 CR_MODEL = TestConfig.CR_MODEL
-CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
-CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
+
+#权重模式配置
+WEIGHT_MODE = TestConfig.WEIGHT_MODE
+MAX_SLOT1_WEIGHT = SLOT1_WEIGHT.MAX_SLOT1_WEIGHT
+mov_instr_weight = SLOT1_WEIGHT.mov_instr_weight
+alu_compare_instr_weight = SLOT1_WEIGHT.alu_compare_instr_weight
+alu_calculate_instr_weight = SLOT1_WEIGHT.alu_calculate_instr_weight
+
+TEST_TMU = TestConfig.TMU_TEST
+TEST_I2C = TestConfig.I2C_TEST
+CLA_NOT_SUPPORT_ALU = ClaConfig.CLA_NOT_SUPPORT_ALU
+CLA_NOT_SUPPORT_MOV = ClaConfig.CLA_NOT_SUPPORT_MOV
 
 CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
 mov_instr_map = {
-        "movigh": generate_movigh,
-        "movigl": generate_movigl,
+#          "movigh": generate_movigh,
+#          "movigl": generate_movigl,
         "moviglz": generate_moviglz,
         "moviglx": generate_moviglx,
         "movg2g": generate_movg2g,
@@ -82,9 +97,9 @@ alu_calculate_instr_map = {
         "mulu64": generate_mulu64,
 
         # 移位（寄存器型，代码里用 generate_*64 包装为 mode="sl/sra/srl"）
-#          "sl64":   generate_sl64,
-#          "sra64":  generate_sra64,
-#          "srl64":  generate_srl64,
+        "sl64":   generate_sl64,
+        "sra64":  generate_sra64,
+        "srl64":  generate_srl64,
 
         "sl":   generate_sl,
         "sra":  generate_sra,
@@ -131,6 +146,16 @@ cr_instruction_map = {
         "macu32": generate_macu32,
      }
 
+tmu_instr_map = {
+        "mpy2pif32": generate_mpy2pif32,
+        "div2pif32": generate_div2pif32,
+        "sinpuf32": generate_sinpuf32,
+        "cospuf32": generate_cospuf32,
+        "atanpuf32": generate_atanpuf32,
+        "quadf": generate_quadf,
+    }
+
+
 
 def handle_slot1_instr(instr_name: str = "random"):
     """
@@ -139,11 +164,14 @@ def handle_slot1_instr(instr_name: str = "random"):
     其他无效指令将静默忽略
     """
     instr_name = instr_name.lower()
+
     random_instr_map = {
         "random": None,  # 特殊标记
         "random1": None  # 特殊标记
     }
 #      slot1_instr_map = {**alu_compare_instr_map, **random_instr_map}
+    slot1_instr_weight = {**mov_instr_weight, **alu_compare_instr_weight, **alu_calculate_instr_weight}
+
     if not CR_MODEL:
         slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **random_instr_map, **alu_calculate_instr_map}
         calculate_instr_map = {**alu_calculate_instr_map}
@@ -151,16 +179,35 @@ def handle_slot1_instr(instr_name: str = "random"):
         slot1_instr_map = {**cr_instruction_map, **random_instr_map}
         calculate_instr_map = {**cr_instruction_map}
 
+    if TEST_TMU:
+        slot1_instr_map = {**tmu_instr_map}
+        calculate_instr_map = {**tmu_instr_map}
+
+    if TEST_I2C and instr_name != "random_calculate":
+        if probability_return(0.1):
+            generate_i2c_instr()
+            return
+
     if instr_name == "random" or instr_name == "random1":
+        weight = 1
+        if WEIGHT_MODE:
+            weight = random.randint(1, MAX_SLOT1_WEIGHT)
         # 创建随机选择池（排除 random 自身）
         if not TEST_CLA:
-            choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1"]
+            choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and slot1_instr_weight[key] >= weight]
         else:
-            choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and key not in CLA_NOT_SUPPORT_SLOT1]
+            choices = [key for key in slot1_instr_map.keys() if key != "random" and key != "random1" and key not in CLA_NOT_SUPPORT_SLOT1 and slot1_instr_weight[key] >= weight]
         # 随机选择一个指令并执行
         slot1_instr_map[random.choice(choices)]()
     elif instr_name == "random_calculate":
-        choices = [key for key in calculate_instr_map.keys()]
+        weight = 1
+        if WEIGHT_MODE:
+            weight = random.randint(1, MAX_SLOT1_WEIGHT)
+
+        if not TEST_CLA:
+            choices = [key for key in calculate_instr_map.keys()]
+        else:
+            choices = [key for key in calculate_instr_map.keys() if key not in CLA_NOT_SUPPORT_SLOT1 and slot1_instr_weight[key] >= weight]
         # 随机选择一个指令并执行
         slot1_instr_map[random.choice(choices)]()
     elif instr_name in slot1_instr_map:

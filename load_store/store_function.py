@@ -1,7 +1,7 @@
 import random
 
 
-from tool.tool import generate_imm
+from tool.tool import TEST_CLA, generate_imm
 from tool.tool import distribute_reg,insert_data_reg,select_registers
 from tool.ram import generate_memory_imm
 from slot1.slot1 import handle_slot1_instr
@@ -37,19 +37,34 @@ MR  = [f"MR{i}" for i in range(MR_NUM)]
 
 ADDR_RANGE = 16 #地址范围的2进制位数
 OFF_RANGE = 4 #storeo和loado指令的访问步长
-WAIT_TIMES = {
+TEST_CLA = TestConfig.TEST_CLA
+# 定义等待时间基准
+WAIT_TIMES_BASE = {
     "store": 30,
-
     "storeu": 30,
-
     "storeo": 30,
-
     "storei": 30,
-
     "storeui": 30,
-
-    "loado" : 30 
+    "loado": 30
 }
+
+# 根据 TEST_CLA 设置系数
+if TEST_CLA:
+    SCALE_FACTOR = 1  # 或者其他你想要的系数
+else:
+    SCALE_FACTOR = 1
+
+# 应用系数得到最终的等待时间
+WAIT_TIMES = {key: value * SCALE_FACTOR for key, value in WAIT_TIMES_BASE.items()}
+
+#  WAIT_TIMES = {
+#      "store": 30,
+#      "storeu": 30,
+#      "storeo": 30,
+#      "storei": 30,
+#      "storeui": 30,
+#      "loado" : 30 
+#  }
 #不同访存宽度对应的基地址低位为0的位数
 LOW_ZERO = {
     8 : 0,
@@ -79,7 +94,6 @@ def generate_store(bit_width):
 
     instr = f"store{bit_width} {Rd} {Rs} {imm9}"
     dep_list = update_slot_rely(mode="read",reg_list=[Rd,Rs])
-
     enqueue_instruction(slot_queue = slot3_queue,inst_str = instr,dep_list=dep_list)
 
 

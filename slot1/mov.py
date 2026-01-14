@@ -1,12 +1,13 @@
 
 
-from tool.tool import generate_imm, select_registers 
+from slot1.alu_compare import WAIT_TIMES_BASE
+from tool.tool import TEST_CLA, generate_imm, select_registers,distribute_reg 
 from global_state.global_state import GR_NUM, update_written_registers, update_recent_written_registers
 from global_state.global_state import recent_written_registers
 from global_state.global_state import enqueue_instruction,get_queue_tail_index,nop,update_slot_rely
 
 from global_state.global_state import slot1_queue
-from config.config import RegConfig
+from config.config import RegConfig,TestConfig
 
 # 寄存器数量
 GR_NUM = RegConfig.GR_NUM
@@ -21,7 +22,8 @@ BAR = [f"BAR{i}" for i in range(BAR_NUM)]
 MR  = [f"MR{i}" for i in range(MR_NUM)]
 # Define macro parameters for each function's waiting time
 
-WAIT_TIMES = {
+TEST_CLA = TestConfig.TEST_CLA
+WAIT_TIMES_BASE = {
     "movigh": 1,  
     "movigl": 1,  
     "moviglz": 1,  
@@ -30,6 +32,14 @@ WAIT_TIMES = {
     "movg2g": 1,  
     "movc2g": 1,  
 }
+# 根据 TEST_CLA 设置系数
+if TEST_CLA:
+    SCALE_FACTOR = 3  # 或者其他你想要的系数
+else:
+    SCALE_FACTOR = 1
+
+# 应用系数得到最终的等待时间
+WAIT_TIMES = {key: value * SCALE_FACTOR for key, value in WAIT_TIMES_BASE.items()}
 
 
 
@@ -59,7 +69,7 @@ def generate_movigh(mode="ALL"):
     Rd = select_registers(
         mode=mode,
         method="RANDOM",
-        used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+        used_regs = [key for key in recent_written_registers]
     )
 
     imm16 = generate_imm(bits=16, low_zero=0)

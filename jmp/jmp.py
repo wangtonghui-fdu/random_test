@@ -7,14 +7,18 @@ from slot1.slot1 import handle_slot1_instr
 from global_state.global_state import recent_written_registers,nop
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
+
+
 from global_state.global_state import slot1_queue
 from jmp.devide import check_and_mark_point
 from config.config import JmpConfig,BASE_PC,TestConfig,ClaConfig
 
 TEST_CLA = TestConfig.TEST_CLA
-CLA_NOT_SUPPORT_JMP = ClaConfig.CAL_NOT_SUPPORT_JMP
-CLA_NOT_SUPPORT_CALL = ClaConfig.CAL_NOT_SUPPORT_CALL
-CLA_NOT_SUPPORT_RET = ClaConfig.CAL_NOT_SUPPORT_RET
+REAL_TEST = TestConfig.REAL_TEST
+
+CLA_NOT_SUPPORT_JMP = ClaConfig.CLA_NOT_SUPPORT_JMP
+CLA_NOT_SUPPORT_CALL = ClaConfig.CLA_NOT_SUPPORT_CALL
+CLA_NOT_SUPPORT_RET = ClaConfig.CLA_NOT_SUPPORT_RET
 
 # ======================
 # 全局宏定义
@@ -40,6 +44,7 @@ FUNCTION = JmpConfig.FUNCTION
 FUNCTION_NAMES = [f"{FUNCTION_PART}_{name}" for name in FUNCTION]
 START_SIGN = {key:"0x00000000" for key in FUNCTION_NAMES + [START_PART] + [FINISH_PART]}
 
+
 def handle_jmp_instr(function_name: str,pc):
     """
     根据函数名称匹配不同模式执行操作
@@ -60,7 +65,7 @@ def handle_jmp_instr(function_name: str,pc):
     }
     
     call_instr_map = {
-#          "call": generate_call,
+        "call": generate_call,
         "scall": generate_scall,
 #          "callr": generate_callr,
 #          "scallr": generate_scallr,
@@ -189,7 +194,7 @@ def generate_jump(functionName,mode = "jmp"):
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
     if mode in ["jmp","jc","jnc","jmpr"]:
         for _ in range(2):
-            handle_slot1_instr(instr_name="random")
+            handle_slot1_instr(instr_name="random_calculate")
 
 def generate_ret():
     generate_return("ret")
@@ -205,7 +210,7 @@ def generate_return(mode = "ret"):
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
     if mode == "ret":
         for _ in range(2):
-            handle_slot1_instr(instr_name="random")
+            handle_slot1_instr(instr_name="random_calculate")
      
 def generate_call(functionName):
      generate_call_function(functionName,"call")
@@ -243,7 +248,7 @@ def generate_call_function(functionName,mode = "call"):
     # 产生延迟槽使用的指令 
     if mode in ["call","callr"]:
         for _ in range(2):
-            handle_slot1_instr(instr_name="random")
+            handle_slot1_instr(instr_name="random_calculate")
 
 
 def check_jmp(instr_count,test_jmp):
@@ -254,6 +259,7 @@ def check_jmp(instr_count,test_jmp):
                 pc = (instr_count + 1)* 4 + BASE_PC
                 pc = f"0x{pc:08X}"
                 handle_jmp_instr(point_name,pc)
+
                 if JMP_DEBUG:
                     print(f"{point_name},{instr_count}")
                 return True

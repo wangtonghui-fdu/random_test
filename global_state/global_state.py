@@ -17,6 +17,7 @@ OFF_NUM = RegConfig.OFF_NUM
 written_registers = set()
 recent_written_registers = {}
 recent_written_registers_time = {}
+recent_written_registers_type = {}
 
 instr_count = 0
 
@@ -24,6 +25,7 @@ ALL = [f"GR{i}" for i in range(GR_NUM)] + \
       [f"OFF{i}" for i in range(OFF_NUM)] + \
       [f"BAR{i}" for i in range(BAR_NUM)] + \
       [f"MR{i}" for i in range(MR_NUM)]
+
 
 # 初始化所有依赖槽为 0 或其他默认值
 recent_written_registers_rely = {reg:[0,0,0] for reg in ALL}
@@ -62,6 +64,7 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
     # 类型映射
     reg_type_map = {
         "GR": GR,
+        "FLOAT": GR,
         "OFF": OFF,
         "BAR": BAR,
         "MR": MR,
@@ -79,20 +82,26 @@ def update_written_registers(reg_list=[], mode="write", reg_type="ALL",slot_rely
             valid_pool = [reg for reg in reg_type_map.get(reg_type, []) if reg not in reg_list]
         else:
             valid_pool = reg_type_map.get(reg_type)
-        
-        
         if valid_pool is None:
             raise ValueError("不支持的 reg_type，应为 'GR'、'OFF'、'BAR'、'MR'、'ALL'")
+
+        if reg_type == "FLOAT":
+            if valid_pool:
+                valid_pool = [reg for reg in valid_pool if reg in recent_written_registers_type and recent_written_registers_type[reg] == "float"]
+            else:
+                return None
+        
+        
 
         if not BYPASS_TEST:
             candidates = [
                 reg for reg in written_registers
-                if reg in valid_pool and (reg not in recent_written_registers or recent_written_registers[reg] <= 1)
+                if reg in valid_pool and (reg not in recent_written_registers)
             ]
         else:
             candidates = [
                 reg for reg in written_registers 
-                if reg in valid_pool and (reg in recent_written_registers_time and recent_written_registers_time[reg] <= 3) and (reg not in recent_written_registers or recent_written_registers[reg] <= 1)
+                if reg in valid_pool and (reg in recent_written_registers_time and recent_written_registers_time[reg] <= 3) and (reg not in recent_written_registers )
             ]
 #              for reg in candidates:
 #                  print(reg,recent_written_registers_time[reg])
@@ -140,7 +149,7 @@ def update_slot_rely(mode = "write",reg_list = ["GR0"] ,slot_rely = [0,0,0]):
         return max_combination
 
 # 上传最近写入的寄存器，用于防止出现无法bypass的现象
-def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
+def update_recent_written_registers(reg_list, ttl, allow_decrease=False,type = "int"):
     """
     - 将 reg_list 中寄存器设为 ttl
     - 如果 allow_decrease 为 True，则未出现的寄存器 TTL -= 1
@@ -170,6 +179,7 @@ def update_recent_written_registers(reg_list, ttl, allow_decrease=False):
     for reg in reg_list:
         recent_written_registers[reg] = ttl
         recent_written_registers_time[reg] = 0
+        recent_written_registers_type[reg] = type
 
     
 
@@ -251,10 +261,53 @@ def get_queue_tail_index(slot):
     else:
         raise ValueError("slot must be 1,2 or 3")
 
+def clearRegsiter():
+    global written_registers, recent_written_registers,recent_written_registers_time,recent_written_registers_type
+    written_registers = set()
+#      recent_written_registers = {}
+    recent_written_registers_time = {}
+    recent_written_registers_type = {}
+
+
 def print_reg():
     for reg in recent_written_registers_rely:
         [s1,s2,s3] = recent_written_registers_rely[reg]
         print(f"{reg} {s1,s2,s3}")
 
+# MARK_SIGN用于写入一些标记，会自动排出
+MARK_SIGN = []
 
-
+def enqueue_mark(inst_str,mode = "write"):
+    """
+    将标记指令压入 MARK_SIGN 列表中，如果已存在则自动添加数字标号。
+    """
+    global MARK_SIGN
+    if mode != "write":
+        if inst_str in MARK_SIGN:
+            return True
+    
+    # 检查是否已存在相同的标记
+    if inst_str in MARK_SIGN:
+        # 查找所有以 inst_str 开头的标记并提取数字
+        max_num = 0
+        for existing_mark in MARK_SIGN:
+            if existing_mark.startswith(inst_str):
+                # 检查后面是否跟数字
+                suffix = existing_mark[len(inst_str):]
+                if suffix.isdigit():
+                    num = int(suffix)
+                    if num > max_num:
+                        max_num = num
+        
+        # 生成新的标记名
+        new_mark = f"{inst_str}{max_num + 1}"
+#          print(f"{new_mark}")
+        MARK_SIGN.append(new_mark)
+        enqueue_instruction(slot1_queue, new_mark, [get_queue_tail_index(1), 0, 0],is_instr=False)
+        return new_mark
+    else:
+        # 如果标记不存在，直接添加
+        MARK_SIGN.append(inst_str)
+        enqueue_instruction(slot1_queue, inst_str, [get_queue_tail_index(1), 0, 0],is_instr=False)
+        return inst_str
+    

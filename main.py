@@ -17,21 +17,23 @@ from jmp.jmp import check_jmp,START_SIGN,HIGH_ADDR,LOW_ADDR
 from config.config import ClaConfig,Double_WB_instr
 
 # 是否启动CLA测试的定义
-CLA_NOT_SUPPORT_ALU = ClaConfig.CAL_NOT_SUPPORT_ALU
-CLA_NOT_SUPPORT_MOV = ClaConfig.CAL_NOT_SUPPORT_MOV
+CLA_NOT_SUPPORT_ALU = ClaConfig.CLA_NOT_SUPPORT_ALU
+CLA_NOT_SUPPORT_MOV = ClaConfig.CLA_NOT_SUPPORT_MOV
 CLA_NOT_SUPPORT_SLOT1 = CLA_NOT_SUPPORT_MOV + CLA_NOT_SUPPORT_ALU
 
 # 暂时屏蔽双写回的函数打
 S1_DOUBLE_WB_INSTR = Double_WB_instr.S1_DOUBLE_WB_INSTR
 S2_DOUBLE_WB_INSTR = Double_WB_instr.S2_DOUBLE_WB_INSTR
+S1_DELAY_SLOT = Double_WB_instr.S1_DELAY_SLOT
 
 slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **alu_calculate_instr_map}
 cla_instr_map = [key for key in slot1_instr_map if key not in CLA_NOT_SUPPORT_SLOT1]
+CLA_SUPPORT_SLOT3 = ClaConfig.CLA_SUPPORT_SLOT3
 
 
 
 # 队列
-from global_state.global_state import print_reg, slot1_queue, slot2_queue, slot3_queue
+from global_state.global_state import MARK_SIGN, print_reg, slot1_queue, slot2_queue, slot3_queue
 from global_state.global_state import return_instr_count
 
 from tool.tool import format_imm
@@ -64,12 +66,15 @@ TEMPLATE_FILE_JMP = os.path.join("txt", "start_jmp.s")
 TEMPLATE_FILE_BACK_END = os.path.join("txt", "start_backend.s")
 
 
-def can_dequeue(entry, s1_head, s2_head, s3_head, slot):
+def can_dequeue(entry, s1_head, s2_head, s3_head, slot,cla = False):
     """判断 entry 是否可以排出，slot 表示当前槽，依赖必须被其他槽满足"""
     d1, d2, d3 = entry["dep"]
 
     if slot == 1:
-        return (s2_head >= d2 or s2_head == 0 ) and (s3_head >= d3 or s3_head == 0)
+        if not cla:
+            return (s2_head >= d2 or s2_head == 0 ) and (s3_head >= d3 or s3_head == 0)
+        else:
+            return (s1_head > d1 + 1) and (s2_head > d2 or s2_head == 0 ) and (s3_head > d3 or s3_head == 0)
     elif slot == 2:
         return (s1_head >= d1) and (s3_head >= d3)
     elif slot == 3:
@@ -101,11 +106,10 @@ def main():
     except ValueError:
         print("错误：数量必须是整数")
         sys.exit(1)
-# 这里是分配函数空间的指令，如果要测试 
+
+    # 这里是分配函数空间的指令，如果要测试jump指令 
     if TEST_JMP_CALL:
          devide_instr(count)
-
-
 
     # === 生成每一轮指令，并写入队列 ===
     instr_count = 0  # 重置指令计数器
@@ -148,6 +152,7 @@ def main():
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     output_path = os.path.join(OUTPUT_DIR, f"{output_name}.s")
+#      output_path = os.path.join(OUTPUT_DIR, f"random.s")
 
     # 排出指令,写入汇编 
     with open(output_path, "w") as f:
@@ -178,6 +183,7 @@ def main():
         s1_head = 0
         s2_head = 0
         s3_head = 0
+        s1_delay_slot = 0
         function_now = " "
 
         while slot1_queue or slot2_queue or slot3_queue:
@@ -203,11 +209,19 @@ def main():
                     s1_head += 1
                     continue
 
+                elif s1 in MARK_SIGN:
+                    f.write(f"\n{s1}:\n")
+                    total_count = 0
+                    s1_head += 1
+                    continue
+
+
                 #防止双写回寄存器和load槽双写回冲突
                 elif s1.split()[0] in S1_DOUBLE_WB_INSTR:
 
                     s1_double_pack = DOUBLE_WB_PACK
                     command_num += 1
+
 
                 elif s1.endswith(HIGH_ADDR) or s1.endswith(LOW_ADDR):
                     function = s1.split()[2]
@@ -231,6 +245,9 @@ def main():
                 else:
                     command_num += 1
 
+                if s1.split()[0] in S1_DELAY_SLOT:
+                    s1_delay_slot = 3
+
             # s1双写回的时候，槽2暂时不放东西
             if slot2_queue and can_dequeue(slot2_queue[0], s1_head, s2_head, s3_head, 2):
 #                  if s1_double_pack or not slot2_queue[0]["inst"].split()[0] in S2_DOUBLE_WB_INSTR:
@@ -247,10 +264,11 @@ def main():
                 command_num += 1
                 s3 = entry["inst"]
             else:
-                if TEST_CLA and slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1):
+                if TEST_CLA and s1_delay_slot == 0 and slot1_queue and can_dequeue(slot1_queue[0], s1_head, s2_head, s3_head, 1,cla=TEST_CLA):
                     entry = slot1_queue[0]
                     first_part = entry["inst"].split(" ")[0]
-                    if first_part in cla_instr_map:
+                    # CLA的槽2只支持FPU和STORE 
+                    if first_part in CLA_SUPPORT_SLOT3:
                         slot1_queue.pop(0);
                         s1_slot3_pop = True
                         command_num += 1
@@ -268,6 +286,9 @@ def main():
 
             if s1_slot3_pop:
                  s1_head +=1
+
+            if s1_delay_slot:
+                s1_delay_slot -= 1
 
             # 这部分用于优化换行,方便手动查看
             # 判断当前指令组是否包含nop

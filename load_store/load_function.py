@@ -1,6 +1,7 @@
 
 
-from tool.tool import select_registers 
+from load_store.store_function import WAIT_TIMES_BASE
+from tool.tool import TEST_CLA, select_registers 
 from tool.tool import distribute_reg,store_data,insert_data_reg
 from tool.ram import generate_memory_imm
 from global_state.global_state import update_written_registers,update_recent_written_registers,update_slot_rely
@@ -12,6 +13,7 @@ from config.config import TestConfig
 
 #测试规模
 TEST_SCALE = not TestConfig.EXPANDED_TEST_SCOPE
+TEST_CLA = TestConfig.TEST_CLA
 
 from config.config import RegConfig
 
@@ -31,22 +33,24 @@ MR  = [f"MR{i}" for i in range(MR_NUM)]
 
 ADDR_RANGE = 16 #地址范围的2进制位数
 OFF_RANGE = 4 #storeo和loado指令的访问步长
-WAIT_TIMES = {
+
+# 定义等待时间基准
+WAIT_TIMES_BASE = {
     "load": 30,
-    "store": 30,
-
     "loadu": 30,
-    "storeu": 30,
-
     "loado": 30,
-    "storeo": 30,
-
     "loadi": 30,
-    "storei": 30,
-
-    "loadui": 30,
-    "storeui": 30,
 }
+# 根据 TEST_CLA 设置系数
+if TEST_CLA:
+    SCALE_FACTOR = 1  # 或者其他你想要的系数
+else:
+    SCALE_FACTOR = 1
+
+# 应用系数得到最终的等待时间
+WAIT_TIMES = {key: value * SCALE_FACTOR for key, value in WAIT_TIMES_BASE.items()}
+
+
 #不同访存宽度对应的基地址低位为0的位数
 LOW_ZERO = {
     8 : 0,

@@ -2,7 +2,8 @@
 内存地址配置文件
 定义不同内存区域的起始和结束地址
 """
-BASE_PC = 0x00000418 # 程序计数器初始地址
+#  BASE_PC = 0x00000418 # 程序计数器初始地址
+BASE_PC = 0x00000150 # 程序计数器初始地址
 class TestConfig:
     """
     测试配置类
@@ -44,8 +45,8 @@ class TestConfig:
     """
     # CLA测试,开启后槽2也能放部分槽0的指令
     """
-#      TEST_CLA = True;
-    TEST_CLA = False
+    TEST_CLA = True;
+#      TEST_CLA = False
 
     """
     #后端仿真,开启后会用另一个start文件
@@ -68,15 +69,34 @@ class TestConfig:
     """
     # fpu测试
     """
-#      FPU_TEST = True
-    FPU_TEST = False
+    FPU_TEST = True
+#      FPU_TEST = False
+
+    """
+    # tmu测试
+    """
+#      TMU_TEST = True
+    TMU_TEST = False
+
+    """
+    # I2C测试
+    """
+#      I2C_TEST = True
+    I2C_TEST = False
+
+    """
+    # 模拟真实,开启后，生成的测试更接近实际函数
+    """
+    REAL_TEST = True
+#      REAL_TEST = False
 
 
     """
-    # s0双写回和s1打包，关闭后禁止s0双写回和s1双写回打包
+    # s0双写回和s1打包，关闭后禁止s0双写回和s1打包(针对034这种没有s0双写回硬件的架构,还有377的bug)
     """
 #      DOUBLE_WB_PACK = True 
     DOUBLE_WB_PACK = False
+
 
 
 
@@ -87,7 +107,7 @@ class JmpConfig:
     """
 
     CALL_MAX_FREQUENCY = 300
-    CALL_MIN_FREQUENCY = 600
+    CALL_MIN_FREQUENCY = 400
 
     HIGH_ADDR = "_HIGH_ADDR"
     LOW_ADDR = "_LOW_ADDR"
@@ -130,39 +150,39 @@ class JmpConfig:
     JMP_DEBUG = False
 
 class ClaConfig:
-     CAL_NOT_SUPPORT_JMP = [
+     CLA_NOT_SUPPORT_JMP = [
         "sjmp",
         "sjc",
         "sjnc",
      ] 
 
-     CAL_NOT_SUPPORT_CALL = [
+     CLA_NOT_SUPPORT_CALL= [
         "scall",
         "scallr",
      ]
 
-     CAL_NOT_SUPPORT_RET = [
+     CLA_NOT_SUPPORT_RET = [
         "sret",
      ]
               
-     CAL_NOT_SUPPORT_MOV = [
+     CLA_NOT_SUPPORT_MOV = [
         "moviglz",
         "moviglx",
      ]
     
-     CAL_NOT_SUPPORT_LOAD = [
+     CLA_NOT_SUPPORT_LOAD = [
         "loadi8",
         "loadi16",
         "loadi32",
      ]
 
-     CAL_NOT_SUPPORT_STORE = [
+     CLA_NOT_SUPPORT_STORE = [
         "storei8",
         "storei16",
         "storei32",
      ]
 
-     CAL_NOT_SUPPORT_ALU = [
+     CLA_NOT_SUPPORT_ALU = [
         "neg64",
         "sat64",
         "sra64",
@@ -184,6 +204,13 @@ class ClaConfig:
         "leiu",
         "eqiu",
         "neqiu",
+        "equ",
+        "nequ",
+
+        "mul32",
+        "mul64",
+        "mulu32",
+        "mulu64",
 
         "mac16",
         "mac32",
@@ -194,9 +221,36 @@ class ClaConfig:
         "macu64",
      ]
 
-     CAL_NOT_SUPPORT_FPU = [
+     CLA_NOT_SUPPORT_FPU = [
         "none",
      ]
+
+     CLA_SUPPORT_SLOT3 = [
+        "fsmul",
+        "fsdiv",
+        "fsmac",
+        "fsadd",
+        "fssub",
+        "fsmax",
+        "fsmin",
+
+        "fseinv",
+        "fseisqrt",
+        "fssqrt",
+        "fsabs",
+        "fcvtsf",
+        "fcvtfs",
+        "fcvtsu",
+        "fcvtus",
+
+        "fseq",
+        "fsgt",
+        "fslt",
+        "fsge",
+        "fsle"
+     ] 
+
+
 
 class RegConfig:
     """
@@ -207,7 +261,6 @@ class RegConfig:
     BAR_NUM = 4
     MR_NUM = 4 
     OFF_NUM = 4 
-    
 
 class MemoryConfig:
     """
@@ -216,11 +269,11 @@ class MemoryConfig:
     """
     # RAM内存地址范围（377配置）
 #      RAM_START = 0x0000_0000# RAM起始地址
-#      RAM_START = 0x0004_0000# RAM起始地址
-#      RAM_END   = 0x000B_FFFF# RAM结束地址（1GB容量）
+    RAM_START = 0x0000_0000# RAM起始地址
+    RAM_END   = 0x0007_FFFF# RAM结束地址
 
-#      BANK_NUM = 24          # RAM分区数量
-#      DATA_BLOCK_SIZE = 0x8000  # 数据块大小
+    BANK_NUM = 16          # RAM分区数量
+    DATA_BLOCK_SIZE = 0x8000  # 数据块大小
     
     
     # FLASH内存地址范围
@@ -229,11 +282,11 @@ class MemoryConfig:
 
 
     # 034配置 
-    RAM_START = 0x0000_0000# RAM起始地址
-    RAM_END   = 0x0000_FFFF# RAM结束地址（1GB容量）
+#      RAM_START = 0x0000_0000# RAM起始地址
+#      RAM_END   = 0x0000_FFFF# RAM结束地址
 
-    BANK_NUM = 4          # RAM分区数量
-    DATA_BLOCK_SIZE = 0x4000 # 数据块大小
+#      BANK_NUM = 4          # RAM分区数量
+#      DATA_BLOCK_SIZE = 0x4000 # 数据块大小
     
     
     # FLASH内存地址范围
@@ -265,4 +318,6 @@ class Double_WB_instr:
     # 单指令写回两个寄存器的指令 
     S1_DOUBLE_WB_INSTR = ["sat64","srl64","sl64","sra64","neg64","mac16","macu16","mac32"] 
     S2_DOUBLE_WB_INSTR = ["loado16","loado32","loadu8","loadu16","loadu32"]
+
+    S1_DELAY_SLOT = ["call","callr","jmp","jmpr","jc","jnc"]
 

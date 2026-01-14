@@ -1,18 +1,22 @@
 # tool.py
 import random
-import re
 
 from global_state.global_state import update_written_registers, update_recent_written_registers
-from global_state.global_state import recent_written_registers
+from global_state.global_state import recent_written_registers,update_slot_rely
 from global_state.global_state import enqueue_instruction,get_queue_tail_index
 
 from global_state.global_state import slot1_queue,slot3_queue
 from global_state.global_state import nop
 
 from config.config import TestConfig
+from config.config import ClaConfig
+
+CLA_NOT_SUPPORT_ALU = ClaConfig.CLA_NOT_SUPPORT_ALU
 # 增强BYPASS_TEST的概率
 BYPASS_TEST = TestConfig.INCREASE_BYPASS_TEST
 CR_PRINT = TestConfig.CR_PRINT
+
+TEST_CLA = TestConfig.TEST_CLA
 
 from config.config import RegConfig
 GR_NUM = RegConfig.GR_NUM
@@ -199,7 +203,11 @@ def generate_float(bits: int = 32) -> str:
     if bits == 32:
         # 单精度: 1符号位 + 8指数位 + 23尾数位
         sign = random.randint(0, 1) << 31
-        exponent = random.randint(1, 254) << 23  # 避免特殊值
+        exponent = int(random.gauss(127, 50))  # 标准差50
+    
+        # 确保在有效范围内 [1, 254]
+        exponent = max(0, min(255, exponent))
+        exponent = exponent << 23
         mantissa = random.randint(0, (1 << 23) - 1)
         value = sign | exponent | mantissa
         return f"0x{value:08x}"  # 8位十六进制
@@ -253,35 +261,42 @@ def insert_data_reg(reg, imm,wait_times = 1,slot2_wait = False,slot3_wait = Fals
     if slot3_wait:
         slot3_tail = get_queue_tail_index(3)
 
-    if random_mode != 0 or use_mov:
-        imm_hex = format_imm(imm = imm, mode=mode,width=32)
+    if random_mode != 0 or use_mov or mode == "float":
+        if mode != "float":
+            imm_hex = format_imm(imm = imm, mode=mode,width=32)
+        else:
+            imm_hex = format_imm(imm = imm, mode="unsigned",width=32)
         high_bits = imm_hex[:4] 
         low_bits = imm_hex[4:] 
         high_part = f"0x{high_bits}"
         low_part = f"0x{low_bits}"
-        if high_part != "0x0000":
+        if high_part != "0x0000" or TEST_CLA:
  
             instr = f"movigl {reg} {low_part}"
             enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,slot2_tail,slot3_tail])
 
             instr = f"movigh {reg} {high_part}"
-            enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(3),slot2_tail,slot3_tail])
+            enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),slot2_tail,slot3_tail])
         else:
             instr = f"moviglz {reg} {low_part}"
             enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[0,slot2_tail,slot3_tail])
 
         slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely = [slot1_tail,0,0]) #更新已经使用过的寄存器
-        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
+        if mode != "float":
+            update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
+        else:
+            update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True,type="float")  # 设置倒计时
 
     else:
-        random_instr = random.choice(list(alu_calculate_instr_map.keys()))
+        if not TEST_CLA:
+            instr_list = list(alu_calculate_instr_map.keys())
+        else:
+            instr_list = [ k for k in alu_calculate_instr_map.keys() if k not in CLA_NOT_SUPPORT_ALU]
+        random_instr = random.choice(instr_list)
         imm_bits = alu_calculate_instr_map[random_instr]
         insert_data_instr(reg, imm,imm_bits, random_instr, wait_times, slot2_wait, slot3_wait)
 
-        slot1_tail = get_queue_tail_index(1)
-        update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
-        update_recent_written_registers([reg], ttl=wait_times,allow_decrease=True)  # 设置倒计时
 
 # 用其他指令处理值的插入,可以使用的指令
 def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,slot3_wait = False):
@@ -293,6 +308,7 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         slot3_tail = get_queue_tail_index(3)
     else:
         slot3_tail = 0
+
     if instr in {"addc","addic","subc","subic"}:
         insert_control("0x0000") #清除进位
 
@@ -310,7 +326,12 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
         insert_data_reg(Rs,imm1,wait_times=2)
 
         instr = f"{instr} {reg} {Rs} {imm2}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),slot2_tail,slot3_tail])
+
+        dep_list = update_slot_rely(mode="read",reg_list=[Rs]) #获取寄存器依赖
+        dep_list[1] = slot2_tail
+        dep_list[2] = slot3_tail
+
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
         slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
@@ -319,12 +340,16 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
     elif instr in {"add","sub","addc","subc","and","or","xor"}:
 
         imm1,imm2 = decompose_imm(imm_hex = imm,mode = instr,bit2=imm_bits)
-        Rs1,Rs2 = distribute_reg(reg1_set = False,reg2_set = False,reg1_bits = 32,reg2_bits = 32)
+        Rs,Rt = distribute_reg(reg1_set = False,reg2_set = False,reg1_bits = 32,reg2_bits = 32)
+        while(Rs == Rt):
+            Rs,Rt = distribute_reg(reg1_set = False,reg2_set = False,reg1_bits = 32,reg2_bits = 32)
 
-        insert_data_reg(Rs1,imm1,wait_times=1)
-        insert_data_reg(Rs2,imm2,wait_times=1)
-        instr = f"{instr} {reg} {Rs1} {Rs2}"
-        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),slot2_tail,slot3_tail])
+        insert_data_reg(Rs,imm1,wait_times=1)
+        insert_data_reg(Rt,imm2,wait_times=1)
+        instr = f"{instr} {reg} {Rs} {Rt}"
+
+        dep_list = update_slot_rely(mode="read",reg_list=[Rt,Rs]) #获取寄存器依赖
+        enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
 
         slot1_tail = get_queue_tail_index(1)
         update_written_registers([reg], mode="write",slot_rely=[slot1_tail,0,0]) #更新已经使用过的寄存器
@@ -336,22 +361,30 @@ def insert_data_instr(reg,imm,imm_bits,instr,wait_times = 1,slot2_wait = False,s
 
 # 通用的分配两个寄存器函数，主要用于load和store指令分配Rs和Rd
 def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 32,float = False):
+
+    if not float:
+        reg_type = "GR"
+    else:
+        reg_type = "FLOAT"
+
+    used = [key for key, value in recent_written_registers.items() if value > 1]
     if reg1_set:
-        Rd = update_written_registers(reg_list = None,mode = "read",reg_type="GR") 
+        Rd = update_written_registers(reg_list = used ,mode = "read",reg_type=reg_type) 
         if Rd == None:
             Rd = select_registers(
                 mode="GR",
                 method="RANDOM",
                 reg_type="",
                 index=0,
-                used_regs = [key for key, value in recent_written_registers.items() if value > 1]
+                used_regs = used
             )
             #给Rd寄存器赋值
             if not float:
                 imm32 = generate_imm(bits=reg1_bits, low_zero=0)
+                insert_data_reg(Rd,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
             else:
                 imm32 = generate_float(bits=32)
-            insert_data_reg(Rd,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
+                insert_data_reg(Rd,imm32,wait_times=5,mode="float",slot2_wait=True,slot3_wait=True)
     else:
         Rd = select_registers(
                 mode="GR",
@@ -361,25 +394,31 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
                 used_regs = [key for key, value in recent_written_registers.items() if value > 1]
         )
 
+#      if probability_return(0.8):
+#           used = [Rd]
+#      else:
+#          used = []
+    used = [Rd] + [key for key, value in recent_written_registers.items() if value > 1]
+
     if reg2_set :
         #避免rs和rd寄存器相同
-        Rs= update_written_registers(reg_list = [Rd],mode = "read",reg_type="GR") 
+        Rs= update_written_registers(reg_list = used,mode = "read",reg_type=reg_type) 
         if Rs == None:
             Rs = select_registers(
                 mode="GR",
                 method="RANDOM",
                 reg_type="",
                 index=0,
-                used_regs = [key for key, value in recent_written_registers.items() if value > 1] + [Rd]
+                used_regs = used
             )
             #给Rs寄存器赋值
             if not float:
-                imm32 = generate_imm(bits=reg1_bits, low_zero=0)
+                imm32 = generate_imm(bits=reg2_bits, low_zero=0)
+                insert_data_reg(Rs,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
             else:
                 imm32 = generate_float(bits=32)
+                insert_data_reg(Rs,imm32,wait_times=5,mode="float",slot2_wait=True,slot3_wait=True)
 
-            imm32 = generate_imm(bits=reg2_bits, low_zero=0)
-            insert_data_reg(Rs,imm32,wait_times=5,slot2_wait=True,slot3_wait=True)
     else:
         Rs = select_registers(
             mode="GR",
@@ -387,7 +426,7 @@ def distribute_reg(reg1_set = True,reg2_set = False,reg1_bits = 32,reg2_bits = 3
             reg_type="",
             index=0,
             #避免rs和rd寄存器相同
-            used_regs = [key for key in recent_written_registers] + [Rd]
+            used_regs = [key for key in recent_written_registers] + used
         )
 
     return Rd,Rs
@@ -573,6 +612,18 @@ def check_control():
         instr = f"movc2g {Rd}"
 
         enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=[get_queue_tail_index(1),0,0])
-        update_recent_written_registers([Rd], ttl=2,allow_decrease=True)  # 设置倒计时
+        update_recent_written_registers([Rd], ttl=5,allow_decrease=True)  # 设置倒计时
 
 #          insert_data_reg(Rd,"0x0001",wait_times=2,slot2_wait=False,slot3_wait=False,mode="unsigned") #临时指令，在修复ovf之前使用，避免错误传递影响测试
+
+def probability_return(probability):
+    """
+    按概率返回1或0
+    
+    :param probability: 返回1的概率 [0, 1)
+    :return: 1（概率=probability）或0（概率=1-probability）
+    """
+    if probability < 0 or probability >= 1:
+        raise ValueError("概率值需在0到1之间（含0不含1）")
+    
+    return 1 if random.random() < probability else 0

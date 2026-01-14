@@ -1,8 +1,9 @@
 import random
 
 
-from tool.tool import distribute_reg, generate_imm, select_registers 
-from tool.tool import insert_data_reg
+from config.config import TestConfig
+from tool.tool import TEST_CLA, distribute_reg, generate_imm, select_registers 
+from tool.tool import insert_data_reg,probability_return
 
 from global_state.global_state import update_written_registers, update_recent_written_registers,update_slot_rely
 from global_state.global_state import recent_written_registers
@@ -11,10 +12,24 @@ from global_state.global_state import enqueue_instruction,get_queue_tail_index
 from global_state.global_state import slot1_queue
 from slot1.alu_calculate import check_control
 
-WAIT_TIMES = {
+TEST_CLA = TestConfig.TEST_CLA
+
+WAIT_TIMES_BASE = {
     "eqi": 1,  
     "eq": 1,  
 }
+
+# 根据 TEST_CLA 设置系数
+if TEST_CLA:
+    SCALE_FACTOR = 1  # 或者其他你想要的系数
+else:
+    SCALE_FACTOR = 1
+
+# 应用系数得到最终的等待时间
+WAIT_TIMES = {key: value * SCALE_FACTOR for key, value in WAIT_TIMES_BASE.items()}
+
+
+
 def generate_eqi():
     generate_compare_imm(mode = "eqi")
 
@@ -129,19 +144,17 @@ def generate_compare(mode = "eq"):
 
     Rs,Rt = distribute_reg(reg1_bits=32,reg1_set=True,reg2_bits=32,reg2_set=True)
 
-    probability = 3
+    probability = 0.25 
     #各种比较有对应概率使用相同的值,eq和neq使用相同值的概率为0.5
     if mode == "neq" or mode == "eq" or mode == "equ" or mode == "nequ":
-        probability = 1
+        probability = 0.5 
     elif mode == "lt" or mode == "gt" or mode == "ltu" or mode == "geu":
-        probability = 3
+        probability = 0.25 
     elif mode == "le" or mode == "ge" or mode == "leu" or mode == "geu":
-        probability = 2
+        probability = 0.33 
 
-    is_eq= random.randint(0, probability) #是否要让结果相等
-    instr = f"{mode} {Rs} {Rt}"
 
-    if is_eq == 0:
+    if probability_return(probability):
         # 随机选择是否拓展
         imm31 = generate_imm(31, 0)
 
@@ -151,6 +164,7 @@ def generate_compare(mode = "eq"):
         mode_signed = random.choice(["signed", "unsigned"])
         insert_data_reg(Rt,imm31,WAIT_TIMES["eq"],mode=mode_signed)
 
+    instr = f"{mode} {Rs} {Rt}"
     dep_list = update_slot_rely(mode="read",reg_list=[Rs,Rt])
     enqueue_instruction(slot_queue = slot1_queue,inst_str = instr,dep_list=dep_list)
     # 读取控制寄存器，确认状态

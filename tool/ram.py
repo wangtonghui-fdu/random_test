@@ -25,6 +25,7 @@ DATA_BLOCK = {
 STACK_RANGE_DICT = {}
 STACK_REG_DICT = {}
 
+
 # 为每个函数分配一块内存，模拟调用函数的时候的存储临时数据栈
 def add_function_range(function_name: str, num_range: tuple,reg_num = 1) -> None:
     """
@@ -42,7 +43,8 @@ def add_function_range(function_name: str, num_range: tuple,reg_num = 1) -> None
 def handle_function_range(function_name,is_ret = False):
     if function_name in STACK_RANGE_DICT:
         begin_addr= STACK_RANGE_DICT[function_name][0]
-        reg_num = STACK_REG_DICT[function_name]
+        #预留，后续可以加入类似保留寄存器的操作
+        reg_num = STACK_REG_DICT[function_name] 
 
         if not is_ret:
             _,Rs = distribute_reg()
@@ -60,6 +62,8 @@ def handle_function_range(function_name,is_ret = False):
             slot2_tail = get_queue_tail_index(2)
             slot3_tail = get_queue_tail_index(3)
             enqueue_instruction(slot_queue = slot2_queue,inst_str = instr,dep_list=[slot1_tail,slot2_tail,slot3_tail])
+
+    
 
 # 根据指令数量，确定有指令占用了哪些ram块 
 def calc_data_region(instruction_count: int):
@@ -143,8 +147,10 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
         final_addr_mr = imm_base + MR
         start_addr_mr = imm_base - MR
 
+        max_addr = max(final_addr, final_addr_mr)
+
         # 检查是否越界（主内存范围）
-        if not (final_addr_mr < addr_end and final_addr >= addr_start):
+        if not (max_addr < addr_end and final_addr >= addr_start):
             continue  # 越界，重新生成
 
         # 仅当 STACK_RANGE_DICT 非空时检查栈冲突
@@ -167,3 +173,28 @@ def generate_memory_imm(bit_width, low_zero=0, need_base=True, imm_width=9, MR=0
 
     # 超过最大尝试次数仍未找到合法地址（理论上不应发生）
     raise ValueError(f"无法生成合法的内存地址，请检查输入参数或内存范围配置\n base = {imm_base} imm = {imm}")
+
+
+MEMORY_RANGE_DICT = []
+def write_memory_range_dict(addr_range, data_type = [int], is_range = False, range_num = 0,rs_num = 0, mr_num = 0, off_num = 0, bar_num = 0, bit_width = 32):
+    """
+    向MEMORY_RANGE_DICT数组中写入数据
+    
+    Args:
+        MEMORY_RANGE_DICT: 目标数组
+        其他参数为要写入的结构体字段值
+    """
+    # 创建新条目
+    new_entry = {
+        'addr_range': addr_range,
+        'data_type': data_type,
+        'is_range': is_range,
+        'range_num': range_num,
+        'rs_num': rs_num,
+        'mr_num': mr_num,
+        'off_num': off_num,
+        'bar_num': bar_num,
+        'bit_width': bit_width
+    }
+    # 添加到数组
+    MEMORY_RANGE_DICT.append(new_entry)
