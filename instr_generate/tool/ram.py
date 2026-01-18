@@ -4,6 +4,7 @@
 import random
 import math
 from config.config import MemoryConfig
+from config.config import BASE_PC
 from global_state.global_state import slot2_queue,slot3_queue
 from tool.tool import enqueue_instruction, insert_data_reg,distribute_reg
 from tool.tool import get_queue_tail_index
@@ -77,7 +78,7 @@ def calc_data_region(instruction_count: int):
     insn_bytes = instruction_count * INSN_SIZE + RAM_START
 
     # 计算占用了多少个块（向上取整）
-    used_blocks = (insn_bytes + DATA_BLOCK_SIZE - 1) // DATA_BLOCK_SIZE
+    used_blocks = (BASE_PC + insn_bytes + DATA_BLOCK_SIZE - 1) // DATA_BLOCK_SIZE
 
     if used_blocks >= BANK_NUM:
         return 0 , 0
@@ -86,7 +87,7 @@ def calc_data_region(instruction_count: int):
     data_start_addr = used_blocks * DATA_BLOCK_SIZE
     data_end_addr = total_ram_bytes - 1
 
-    print(f"指令共 {instruction_count} 条，占用 {used_blocks} 个块")
+    print(f"指令共 {instruction_count} 条，BASE_PC = 0x{BASE_PC:08X} 共占用 {used_blocks} 个块")
     print(f"可用于 data 的地址范围：0x{data_start_addr:08X} ~ 0x{data_end_addr:08X}")
 
     return data_start_addr, data_end_addr
