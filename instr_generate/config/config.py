@@ -3,7 +3,8 @@
 定义不同内存区域的起始和结束地址
 """
 #  BASE_PC = 0x00000418 # 程序计数器初始地址
-BASE_PC = 0x00000150 # 程序计数器初始地址
+BASE_PC = 0x00030428 # 程序计数器初始地址
+#  BASE_PC = 0x00000168 # 程序计数器初始地址
 class TestConfig:
     """
     测试配置类
@@ -27,8 +28,8 @@ class TestConfig:
     """
     # 是否启用权重模式,权重模式开启后，类似storeo这种单次测试会占用大量空间的指令会减少输出频率
     """
-    WEIGHT_MODE = True 
-#      WEIGHT_MODE = False
+#      WEIGHT_MODE = True 
+    WEIGHT_MODE = False
 
     """
     # 开启指令打包,关闭之后不生成超长指令字
@@ -45,8 +46,8 @@ class TestConfig:
     """
     # CLA测试,开启后槽2也能放部分槽0的指令
     """
-    TEST_CLA = True;
-#      TEST_CLA = False
+#      TEST_CLA = True;
+    TEST_CLA = False
 
     """
     #后端仿真,开启后会用另一个start文件
@@ -69,8 +70,8 @@ class TestConfig:
     """
     # fpu测试
     """
-    FPU_TEST = True
-#      FPU_TEST = False
+#      FPU_TEST = True
+    FPU_TEST = False
 
     """
     # tmu测试
@@ -243,11 +244,11 @@ class ClaConfig:
         "fcvtsu",
         "fcvtus",
 
-        "fseq",
-        "fsgt",
-        "fslt",
-        "fsge",
-        "fsle"
+#          "fseq",
+#          "fsgt",
+#          "fslt",
+#          "fsge",
+#          "fsle"
      ] 
 
 

@@ -19,6 +19,7 @@ MAX_SLOT1_WEIGHT = SLOT1_WEIGHT.MAX_SLOT1_WEIGHT
 mov_instr_weight = SLOT1_WEIGHT.mov_instr_weight
 alu_compare_instr_weight = SLOT1_WEIGHT.alu_compare_instr_weight
 alu_calculate_instr_weight = SLOT1_WEIGHT.alu_calculate_instr_weight
+tmu_instr_weight = SLOT1_WEIGHT.tmu_instr_weight
 
 TEST_TMU = TestConfig.TMU_TEST
 TEST_I2C = TestConfig.I2C_TEST
@@ -170,7 +171,7 @@ def handle_slot1_instr(instr_name: str = "random"):
         "random1": None  # 特殊标记
     }
 #      slot1_instr_map = {**alu_compare_instr_map, **random_instr_map}
-    slot1_instr_weight = {**mov_instr_weight, **alu_compare_instr_weight, **alu_calculate_instr_weight}
+    slot1_instr_weight = {**mov_instr_weight, **alu_compare_instr_weight, **alu_calculate_instr_weight, **tmu_instr_weight}
 
     if not CR_MODEL:
         slot1_instr_map = {**mov_instr_map, **alu_compare_instr_map, **random_instr_map, **alu_calculate_instr_map}

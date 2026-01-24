@@ -171,6 +171,18 @@ class SLOT1_WEIGHT:
         "mac64": MAC_WEIGHT,
         "macu64": MAC_WEIGHT,
     }
+
+    tmu_instr_weight = {
+        "mpy2pif32": 1,
+        "div2pif32": 1,
+        "sinpuf32": 1,
+        "cospuf32": 1,
+        "atanpuf32": 1,
+        "quadf": 1,
+    }
+
+
+
     
     # 特殊标记
     store_instr_weight = {
